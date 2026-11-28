@@ -244,6 +244,11 @@ footer span:last-child{text-align:right;flex:none}
     <h3>取り込むカレンダー（iPhone から届いたもの）</h3>
     <p class="cfm">変えたあと、次の取り込みから反映します。「共有」にすると相手の画面にも出ます。</p>
     <div id="cfi"></div>
+    <div id="cfw" hidden>
+      <h3>タイトルの合言葉で共有</h3>
+      <p class="cfm" id="cfwd"></p>
+      <div class="cfs"><input type="text" id="cfword" maxlength="20" autocomplete="off" autocapitalize="off" aria-label="合言葉"><button class="mv" id="cfwgo" style="width:64px">保存</button></div>
+    </div>
     <p id="cfmsg"></p>
     <button class="act sub" id="tokreset">合言葉を入れ直す</button>
   </div>
@@ -270,7 +275,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-11-28f";
+var VERSION="2026-11-28g";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var PALETTE=["#0f766e","#b45309","#7c3aed","#2563eb","#be185d","#4d7c0f","#0e7490","#9a3412"];
@@ -684,9 +689,21 @@ function openCfg(){
   if(DEMO){drawImport([{kind:"予定",name:"家族",on:true,share:"共有",label:"",count:61,last:"2026-11-28 07:10"}]);return}
   box.appendChild(el("p","cfm","読み込み中…"));
   api({api:"calConfigGet"}).then(function(res){
-    if(res&&res.ok)drawImport(res.list||[]);else{box.textContent="";box.appendChild(el("p","cfm",(res&&res.message)||"読み込めませんでした"))}
+    if(res&&res.ok){drawImport(res.list||[]);showWord(res)}else{box.textContent="";box.appendChild(el("p","cfm",(res&&res.message)||"読み込めませんでした"))}
   }).catch(function(){box.textContent="";box.appendChild(el("p","cfm","読み込めませんでした（電波を確認してください）"))});
 }
+/* タイトルの合言葉で共有：個人のカレンダーの予定でも、タイトルにこの言葉があれば共有になる（判定は取り込みのとき GAS がする） */
+function showWord(res){
+  if(typeof res.word!=="string"){$("cfw").hidden=true;return}
+  $("cfw").hidden=false;$("cfword").value=res.word;
+  $("cfwd").textContent="個人のカレンダーの予定でも、タイトルにこの言葉を入れると共有になり、相手の画面にも「"+(res.dest||"")+"」の予定として出ます。画面では、この言葉はタイトルから消えます。場所とメモも相手に見えます。空にして保存すると、使いません。";
+}
+$("cfwgo").addEventListener("click",function(){
+  cfMsg("保存中…");
+  api({api:"calConfigSet",word:$("cfword").value.trim()}).then(function(res){
+    cfMsg((res&&res.message)||"保存できませんでした");
+  }).catch(function(){cfMsg("保存できませんでした（電波を確認してください）")});
+});
 $("cfx").addEventListener("click",function(){$("cfg").hidden=true});
 $("tokreset").addEventListener("click",function(){$("cfg").hidden=true;$("tokin").value="";$("tokmsg").textContent="";$("tok").hidden=false});
 
