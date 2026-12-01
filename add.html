@@ -41,7 +41,7 @@ p.note{font-size:13px;line-height:1.7;color:var(--muted);margin:14px 2px 0}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-01b";
+var VERSION="2026-12-01c";
 var WDJ="日月火水木金土";
 function pad(n){return String(n).padStart(2,"0")}
 /* 予定のファイルの中身を作る。日時が読めなければ ''（cal.gs の ics_ と同じ決まり） */
@@ -85,6 +85,8 @@ $("when").textContent=label(s,e);
 try{$("go").href=URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"}))}
 catch(err){$("go").removeAttribute("download");$("go").href="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics)}
 $("ok").hidden=false;
+/* ためし：?auto=1 のときだけ、開いたらすぐ自分でボタンを押す（iPhone が止めたら、何も起きない。そのときは手で押す） */
+if(q.get("auto")==="1")setTimeout(function(){try{$("go").click()}catch(err){}},300);
 })();
 </script>
 </body>
