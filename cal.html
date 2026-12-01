@@ -296,7 +296,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-01d";
+var VERSION="2026-12-01e";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -865,7 +865,10 @@ function openDay(k){
   var target=(k===todayKey?n.getHours()-1:(r.first<24?r.first:8))-r.h0;
   $("dvscroll").scrollTop=Math.max(0,target*HH-8);
 }
-function closeDay(){clearNew();state.dayKey=null;$dayv.hidden=true;closeSheet()}
+function closeDay(){
+  clearNew();state.dayKey=null;$dayv.hidden=true;closeSheet();
+  if(sBack){var t=sBack.top;sBack=null;$("dvback").textContent="‹ 月の表示へ";$("srch").hidden=false;renderSearch();$("sres").scrollTop=t}
+}
 function goDay(k,dir){
   var top=$("dvscroll").scrollTop,d=ymd(k);
   if(k!==state.dayKey)clearNew();
@@ -1107,8 +1110,11 @@ function row(e,words,opt){
   if(opt.count)b.appendChild(el("span","srn",opt.count));
   return b;
 }
+/* 検索から予定を開いたら、時間表示の「もどる」で検索の画面（同じ言葉・同じ位置）にもどる */
+var sBack=null;
 function openFound(e){
   addRecent($("sq").value);
+  sBack={top:$("sres").scrollTop};$("dvback").textContent="‹ 検索へ";
   var d=ymd(e.day);$("srch").hidden=true;
   state.y=d.getFullYear();state.m=d.getMonth();buildMonth(false);
   openDay(e.day);openSheet(e);
@@ -1190,7 +1196,7 @@ function openSearch(q){
   if(q==null)try{$("sq").focus()}catch(e){}
 }
 $("find").addEventListener("click",function(){openSearch(null)});
-$("sback").addEventListener("click",function(){$("srch").hidden=true;$("sq").blur()});
+$("sback").addEventListener("click",function(){sBack=null;$("srch").hidden=true;$("sq").blur()});
 $("sq").addEventListener("input",function(){sOpen={};renderSearch()});
 $("sq").addEventListener("keydown",function(ev){if(ev.key==="Enter"){addRecent($("sq").value);$("sq").blur()}});
 
