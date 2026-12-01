@@ -25,6 +25,7 @@
   }
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important} /* hidden を付けた部品は必ず消す（.act の display:block に負けて、ボタンが出たままになっていた。2026-12-01f） */
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 /* 画面全体は動かさない（スワイプしたときに上下にゆれないように）。スクロールするのは、広げた週・1日の表示・下から出る画面の中だけ */
 body{position:fixed;inset:0;width:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
@@ -280,6 +281,7 @@ footer span:last-child{text-align:right;flex:none}
     <p id="shl"></p>
     <p id="shd"></p>
     <a class="act sub" id="shopen" href="#" hidden>カレンダー App でこの日を開く（直す・消す）</a>
+    <p id="shnote" hidden style="font-size:11px">Apple のカレンダーは、最後に使った表示（日・週・月）のまま、この日に移ります。表示の形はこちらから選べません。</p>
     <div id="sha" hidden>
       <a class="act" id="runsc" href="#">iPhone の予定を今すぐ取り込む</a>
       <button class="act sub" id="refetch">読み直すだけ</button>
@@ -296,7 +298,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-01e";
+var VERSION="2026-12-01f";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -756,7 +758,7 @@ function openSync(){
   $("shc").textContent=syncAt?"最後の取り込み: "+syncAt:"";
   $("shl").textContent="「今すぐ取り込む」を押すとショートカットに切り替わります。終わったら左上の ◀ で戻ってください。戻ると自動で読み直します。";
   $("shd").textContent="";
-  $("shopen").hidden=true;
+  $("shopen").hidden=true;$("shnote").hidden=true;
   $("sha").hidden=false;$sheet.hidden=false;
 }
 $("runsc").href="shortcuts://run-shortcut?name="+encodeURIComponent(SHORTCUT);
@@ -775,6 +777,7 @@ function openSheet(e){
   var c=calOf(e.cal);
   $("sha").hidden=true;
   var so=$("shopen");so.hidden=e.kind==="rem"||!!e.src; /* iPhone のカレンダーに無い予定（TimeTree・手入力）には出さない */
+  $("shnote").hidden=so.hidden;
   if(!so.hidden){var dd=ymd(e.day);so.href="calshow:"+Math.round((Date.UTC(dd.getFullYear(),dd.getMonth(),dd.getDate(),(e.start&&!e.allDay?e.start.getHours():9)-9,0)-Date.UTC(2001,0,1))/1000)}
   $("sht").textContent=e.title;
   var w=dayLabel(e.day),t;
