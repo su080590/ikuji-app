@@ -29,9 +29,12 @@ input[type=checkbox]{width:20px;height:20px}
 #hrs{position:relative}
 #hrs span{position:absolute;right:6px;font-size:11px;color:var(--muted);transform:translateY(-50%)}
 #col{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,var(--line) 0,var(--line) 1px,transparent 1px,transparent var(--hh))}
-#blk{position:absolute;left:4px;right:8px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,var(--surface));box-shadow:inset 4px 0 0 var(--accent);touch-action:none;display:flex;flex-direction:column;justify-content:space-between;padding:2px 8px 0 12px;font-size:13px;font-weight:700;color:var(--accent);overflow:hidden;-webkit-user-select:none;user-select:none}
+#blk{position:absolute;left:4px;right:8px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,var(--surface));box-shadow:inset 4px 0 0 var(--accent);touch-action:none;display:flex;flex-direction:column;padding:1px 8px 0 12px;font-size:13px;line-height:20px;white-space:nowrap;font-weight:700;color:var(--accent);z-index:2;-webkit-user-select:none;user-select:none}
 #blk[hidden]{display:none}
-#grip{align-self:center;width:64px;height:20px;touch-action:none;display:flex;align-items:center;justify-content:center}
+/* つまみは枠の下のふちにまたがって置く。枠が15分まで小さくなっても、つかめる */
+#grip{position:absolute;left:0;right:0;bottom:-16px;height:26px;touch-action:none;display:flex;align-items:flex-start;justify-content:center;padding-top:5px}
+#clr{margin-left:auto;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font-size:13px}
+#clr[hidden]{display:none}
 #grip::after{content:"";width:36px;height:4px;border-radius:2px;background:var(--accent)}
 .ft{padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;max-height:46%;overflow-y:auto}
 .bt{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -46,7 +49,7 @@ pre{margin:0;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:brea
   <div class="r"><b>予定の登録テスト</b><small id="mode"></small></div>
   <div class="r"><input type="date" id="day" aria-label="日付"><label><input type="checkbox" id="all">終日</label></div>
   <div class="r"><input type="text" id="ttl" placeholder="タイトル（空でもよい）" aria-label="タイトル" autocomplete="off"></div>
-  <div class="r"><span id="pick">時間軸の空いている所を長押ししてください</span></div>
+  <div class="r"><span id="pick">時間軸の空いている所を長押ししてください</span><button id="clr" hidden>えらぶのをやめる</button></div>
 </div>
 <div id="sc"><div id="grid"><div id="hrs"></div><div id="col"><div id="blk" hidden><span id="lab"></span><span id="grip" aria-label="長さを変える"></span></div></div></div></div>
 <div class="ft">
@@ -86,7 +89,7 @@ function clamp(){
   sel.s=Math.max(H0*60,Math.min(H1*60-len,sel.s));sel.e=Math.min(H1*60,sel.s+len);
 }
 function draw(){
-  var all=$("all").checked;
+  var all=$("all").checked;$("clr").hidden=all||!sel;
   if(all){blk.hidden=true;$("pick").textContent=$("day").value+"　終日";links();return}
   if(!sel){blk.hidden=true;$("pick").textContent="時間軸の空いている所を長押ししてください";links();return}
   blk.hidden=false;
@@ -118,6 +121,9 @@ function lpEnd(ev){
 }
 col.addEventListener("touchend",lpEnd);col.addEventListener("touchcancel",lpEnd);
 document.addEventListener("contextmenu",function(ev){if(ev.target.tagName!=="INPUT"&&ev.target.tagName!=="PRE")ev.preventDefault()});
+function clearSel(why){if(!sel)return;sel=null;draw();log("枠を消した（"+why+"）")}
+$("clr").addEventListener("click",function(){clearSel("ボタン")});
+col.addEventListener("click",function(ev){if(ev.target===col)clearSel("空いている所を押した")});
 var dg=null;
 function down(ev,mode){dg={y:ev.clientY,s:sel.s,e:sel.e,mode:mode,id:ev.pointerId};try{ev.currentTarget.setPointerCapture(ev.pointerId)}catch(e){}ev.stopPropagation();ev.preventDefault()}
 blk.addEventListener("pointerdown",function(ev){if(ev.target.id!=="grip")down(ev,"move")});
