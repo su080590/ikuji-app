@@ -111,16 +111,18 @@
   /* のこり（在庫）のカード */
   /* のこり：1行にまとめる（12-01a）。名前・あと何日・残りの数を横にならべ、下に細い棒 */
   .skc { display: flex; align-items: center; gap: 4px; padding-top: 7px; padding-bottom: 7px; }
-  .skc #skGear { background: transparent; padding: 2px 6px; font-size: 24px; color: var(--mute); line-height: 1; flex: none; }
+  .skc #skGear { background: transparent; padding: 4px 6px; color: var(--mute); line-height: 0; flex: none; }
+  .skc #skGear svg { width: 24px; height: 24px; }
   .sk2 { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; min-width: 0; }
   .sk { display: block; width: 100%; text-align: left; background: transparent; padding: 3px 6px; border-radius: 9px; min-width: 0; font-weight: 400; }
   .sk .l1 { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
   .sk .sl { font-size: 12px; color: #555; }
   .sk .sv { font-size: 18px; font-weight: 600; color: var(--ink); } .sk .sv small { font-size: 11px; font-weight: 400; }
   .sk .sn2 { font-size: 11px; color: var(--mute); margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
-  .sk .bar { display: block; height: 3px; border-radius: 2px; background: var(--line); margin-top: 3px; overflow: hidden; }
-  .sk .bar i { display: block; height: 100%; background: var(--p); }
-  .sk.low { background: #fff3e0; } .sk.low .sl, .sk.low .sv, .sk.low .sn2 { color: var(--warn); } .sk.low .bar i { background: #f0a030; }
+  /* 細い棒。クラス名を .bar にすると、下のタブの帯（.bar＝position: fixed）の決まりがかかって画面の下にかくれた（12-01a の不具合）→ .skb */
+  .sk .skb { display: block; height: 4px; border-radius: 2px; background: #e2e0ee; margin-top: 3px; overflow: hidden; }
+  .sk .skb i { display: block; height: 100%; background: var(--p); border-radius: 2px; }
+  .sk.low { background: #fff3e0; } .sk.low .sl, .sk.low .sv, .sk.low .sn2 { color: var(--warn); } .sk.low .skb { background: #f6dfc0; } .sk.low .skb i { background: #f0a030; }
   .buyShop { display: block; text-align: center; font-size: 15px; color: var(--p); text-decoration: none; background: var(--pl); border-radius: 11px; padding: 10px; margin-bottom: 6px; }
   /* 時刻の行（12-01a）：ボタンを押して出る画面のいちばん上。「今」「5分前」「15分前」と、日時えらび */
   .whenRow { margin: 0 0 10px; flex-wrap: wrap; }
@@ -354,7 +356,7 @@
   <!-- のこり（在庫）：ミルクとおむつ。品物を押すと「買った」、歯車で「数え直す」（11-25a） -->
   <div class="card skc" id="skCard" hidden>
     <div class="sk2" id="skBox"></div>
-    <button id="skGear" aria-label="のこりの設定">⚙︎</button>
+    <button id="skGear" aria-label="のこりの設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg></button>
   </div>
   </div>
 
@@ -541,7 +543,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-01a';
+  var VERSION = '2026-12-01b';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -962,7 +964,8 @@
   window.addEventListener('resize', fitTl); window.addEventListener('orientationchange', function () { setTimeout(fitTl, 300); });
   $('tlPrev').addEventListener('click', function () { tlDay = addDays(tlDay, -1); loadDay(); });
   // 日付を押すと、カレンダーからえらべる（パパのメモ。12-01a）
-  $('tlPick').addEventListener('change', function () { if (!this.value) return; var d = parseYmd(this.value); if (d > today0()) d = today0(); tlDay = d; loadDay(); });
+  $('tlPick').addEventListener('change', function () { var d = this.value ? parseYmd(this.value) : today0(); // 「リセット」（空）は今日に戻す（12-01b）
+    if (d > today0()) d = today0(); tlDay = d; loadDay(); });
   $('tlNext').addEventListener('click', function () { if (tlDay < today0()) { tlDay = addDays(tlDay, 1); loadDay(); } });
 
   // ===== ながれの［直す］（2026-11-13）：記録を押すと、日時・種類・量・詳細・メモを直す画面が出る =====
@@ -1492,7 +1495,7 @@
       b.appendChild(l1);
       // 細い棒：買うもの1つぶん（リストの1つ目）を満タンとして、どのくらい残っているか
       var full = it.packs && it.packs[0] && it.packs[0].qty > 0 ? it.packs[0].qty : 0;
-      if (full) { var bar = document.createElement('span'), fi = document.createElement('i'); bar.className = 'bar'; fi.style.width = Math.max(3, Math.min(100, Math.round(Number(it.left) / full * 100))) + '%'; bar.appendChild(fi); b.appendChild(bar); }
+      if (full) { var bar = document.createElement('span'), fi = document.createElement('i'); bar.className = 'skb'; fi.style.width = Math.max(3, Math.min(100, Math.round(Number(it.left) / full * 100))) + '%'; bar.appendChild(fi); b.appendChild(bar); }
       b.setAttribute('aria-label', it.name + ' ' + (it.daysLeft == null ? '' : 'あと' + Math.floor(it.daysLeft) + '日 ') + stNum(it) + (it.low ? ' そろそろ買う' : ''));
       hap(b); b.addEventListener('click', function () { openBuy(it); });
       box.appendChild(b);
