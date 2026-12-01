@@ -2,66 +2,167 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="SCテスト">
-<title>ショートカット呼び出しテスト</title>
+<meta name="apple-mobile-web-app-title" content="登録テスト">
+<title>予定の登録テスト</title>
 <style>
-body{margin:0;padding:20px 16px 40px;font-family:-apple-system,"Hiragino Sans",sans-serif;font-size:16px;line-height:1.7;background:#f3f5f6;color:#1b2428}
-h1{font-size:19px;margin:0 0 8px}
-.box{background:#fff;border:1px solid #d5dde0;border-radius:10px;padding:12px 14px;margin:12px 0}
-.big{font-size:22px;font-weight:700}
-a.btn,button{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;border:0;border-radius:10px;background:#0f6e6a;color:#fff;font:inherit;font-weight:700;text-align:center;text-decoration:none}
-button.sub{background:#fff;color:#0f6e6a;border:1px solid #0f6e6a}
-pre{white-space:pre-wrap;word-break:break-all;font-size:13px;line-height:1.5;margin:0}
-small{color:#5f6d73}
+/* 予定の登録の操作感を試すページ（2026-12-01）。時間軸で時間をえらび、Apple の登録画面を日時入りで開けるかを4通りで試す */
+:root{--bg:#f3f5f6;--surface:#fff;--ink:#1b2428;--muted:#5f6d73;--line:#d5dde0;--accent:#0f6e6a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{position:fixed;inset:0;width:100%;display:flex;flex-direction:column;font-family:-apple-system,"Hiragino Sans",sans-serif;font-size:15px;line-height:1.6;background:var(--bg);color:var(--ink);padding-top:env(safe-area-inset-top)}
+button,input{font:inherit;color:inherit}
+.hd{padding:10px 12px 8px;display:flex;flex-direction:column;gap:8px}
+.r{display:flex;gap:8px;align-items:center}
+.r b{font-size:17px}
+.r small{color:var(--muted);font-size:12px}
+input[type=date],input[type=text]{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 8px;font-size:16px;min-width:0}
+input[type=text]{flex:1}
+label{display:flex;gap:4px;align-items:center;font-size:14px;white-space:nowrap}
+input[type=checkbox]{width:20px;height:20px}
+#pick{font-weight:700;color:var(--accent)}
+#sc{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#grid{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr)}
+#hrs{position:relative}
+#hrs span{position:absolute;right:6px;font-size:11px;color:var(--muted);transform:translateY(-50%)}
+#col{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,var(--line) 0,var(--line) 1px,transparent 1px,transparent var(--hh))}
+#blk{position:absolute;left:4px;right:8px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,var(--surface));box-shadow:inset 4px 0 0 var(--accent);touch-action:none;display:flex;flex-direction:column;justify-content:space-between;padding:2px 8px 0 12px;font-size:13px;font-weight:700;color:var(--accent);overflow:hidden;-webkit-user-select:none;user-select:none}
+#blk[hidden]{display:none}
+#grip{align-self:center;width:64px;height:20px;touch-action:none;display:flex;align-items:center;justify-content:center}
+#grip::after{content:"";width:36px;height:4px;border-radius:2px;background:var(--accent)}
+.ft{padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;max-height:46%;overflow-y:auto}
+.bt{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+a.b{display:block;padding:10px 6px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:13px;line-height:1.3;text-align:center;text-decoration:none}
+a.b.s{background:var(--surface);color:var(--accent);border:1px solid var(--accent)}
+pre{margin:0;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-all;color:var(--muted);max-height:84px;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+#copy{border:0;background:transparent;color:var(--accent);font-size:13px;padding:2px 0;text-align:left}
 </style>
 </head>
 <body>
-<h1>ショートカット呼び出しテスト</h1>
-<div class="box">
-  <div>開き方：<span class="big" id="mode"></span></div>
-  <div>この画面の番号：<span class="big" id="mark"></span></div>
-  <small>戻ってきたときに、開き方と番号が同じなら「同じアプリに戻れた」です。</small>
+<div class="hd">
+  <div class="r"><b>予定の登録テスト</b><small id="mode"></small></div>
+  <div class="r"><input type="date" id="day" aria-label="日付"><label><input type="checkbox" id="all">終日</label></div>
+  <div class="r"><input type="text" id="ttl" placeholder="タイトル（空でもよい）" aria-label="タイトル" autocomplete="off"></div>
+  <div class="r"><span id="pick">時間軸の空いている所を押してください</span></div>
 </div>
-<a class="btn" id="a1">① ショートカットを呼ぶ（戻りは手で）</a>
-<a class="btn" id="a2">② ショートカットを呼ぶ（終わったら自動で戻る）</a>
-<div class="box"><b>きろく</b><pre id="log"></pre></div>
-<button class="sub" id="copy">きろくをコピー</button>
-<button class="sub" id="clear">きろくを消す</button>
+<div id="sc"><div id="grid"><div id="hrs"></div><div id="col"><div id="blk" hidden><span id="lab"></span><span id="grip" aria-label="長さを変える"></span></div></div></div></div>
+<div class="ft">
+  <div class="bt">
+    <a class="b" id="a1">① ファイルで開く<br>（その場で作る）</a>
+    <a class="b" id="a2">② ファイルで開く<br>（別の作り方）</a>
+    <a class="b" id="a3">③ ファイルで開く<br>（GAS から）</a>
+    <a class="b" id="a4">④ ショートカット<br>yotei-add で開く</a>
+    <a class="b s" id="a5">⑤ この日のカレンダー<br>App を開く</a>
+    <a class="b s" id="a6">⑥ 取り込み<br>（予定を送る）</a>
+  </div>
+  <pre id="log"></pre>
+  <button id="copy">きろくをコピー</button>
+</div>
 <script>
 (function(){
-  var NAME="yotei-test";
-  var $=function(id){return document.getElementById(id)};
-  function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
-  function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-  var standalone=(window.navigator.standalone===true)||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
-  var modeText=standalone?"ホーム画面アプリ":"Safari（ブラウザ）";
-  $("mode").textContent=modeText;
-  var mark=get("sc_mark");
-  var fresh=!mark;
-  if(!mark){mark=String(Math.floor(1000+Math.random()*9000));set("sc_mark",mark)}
-  $("mark").textContent=mark+(fresh?"（新しく作った）":"");
-  function now(){var d=new Date(),p=function(n){return String(n).padStart(2,"0")};return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())}
-  function log(t){var s=(get("sc_log")||"")+now()+" ["+(standalone?"アプリ":"Safari")+" "+mark+"] "+t+"\n";set("sc_log",s);$("log").textContent=s}
-  var here=location.origin+location.pathname;
-  $("a1").href="shortcuts://run-shortcut?name="+encodeURIComponent(NAME);
-  $("a2").href="shortcuts://x-callback-url/run-shortcut?name="+encodeURIComponent(NAME)
-    +"&x-success="+encodeURIComponent(here+"?back=ok")
-    +"&x-cancel="+encodeURIComponent(here+"?back=cancel")
-    +"&x-error="+encodeURIComponent(here+"?back=error");
-  $("a1").addEventListener("click",function(){log("①を押した")});
-  $("a2").addEventListener("click",function(){log("②を押した")});
-  var q=new URLSearchParams(location.search).get("back");
-  log("画面を開いた"+(q?"（自動で戻ってきた："+q+"）":""));
-  document.addEventListener("visibilitychange",function(){log(document.hidden?"画面がかくれた":"画面にもどった")});
-  window.addEventListener("pageshow",function(e){if(e.persisted)log("前の画面がそのまま出た")});
-  $("copy").addEventListener("click",function(){
-    var t=$("log").textContent;
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){$("copy").textContent="コピーしました"},function(){$("copy").textContent="コピーできません。長押しで選んでください"})}
-    else{$("copy").textContent="コピーできません。長押しで選んでください"}
+"use strict";
+var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
+var H0=6,H1=24,HH=44,SNAP=15,FS="␟";
+var $=function(id){return document.getElementById(id)};
+var pad=function(n){return String(n).padStart(2,"0")};
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var standalone=(navigator.standalone===true)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+$("mode").textContent=standalone?"ホーム画面アプリ":"Safari";
+function now(){var d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())}
+function log(t){var s=(get("reg_log")||"")+now()+" ["+(standalone?"アプリ":"Safari")+"] "+t+"\n";s=s.split("\n").slice(-40).join("\n");set("reg_log",s);$("log").textContent=s;$("log").scrollTop=1e6}
+
+/* ---- 時間軸：空いている所を押すと1時間の枠。枠を引くと動く。下のつまみを引くと長さが変わる ---- */
+var sel=null; /* {s,e}＝0時からの分 */
+var t0=new Date();$("day").value=t0.getFullYear()+"-"+pad(t0.getMonth()+1)+"-"+pad(t0.getDate());
+var hrs=$("hrs"),col=$("col"),blk=$("blk");
+hrs.style.height=col.style.height=(H1-H0)*HH+"px";col.style.setProperty("--hh",HH+"px");
+for(var h=H0+1;h<H1;h++){var sp=document.createElement("span");sp.textContent=h+"時";sp.style.top=(h-H0)*HH+"px";hrs.appendChild(sp)}
+$("sc").scrollTop=Math.max(0,(Math.min(Math.max(t0.getHours()-1,H0),H1-4)-H0)*HH);
+function hmOf(m){return Math.floor(m/60)+":"+pad(m%60)}
+function snap(m){return Math.round(m/SNAP)*SNAP}
+function clamp(){
+  var len=Math.max(SNAP,sel.e-sel.s);
+  sel.s=Math.max(H0*60,Math.min(H1*60-len,sel.s));sel.e=Math.min(H1*60,sel.s+len);
+}
+function draw(){
+  var all=$("all").checked;
+  if(all){blk.hidden=true;$("pick").textContent=$("day").value+"　終日";links();return}
+  if(!sel){blk.hidden=true;$("pick").textContent="時間軸の空いている所を押してください";links();return}
+  blk.hidden=false;
+  blk.style.top=((sel.s-H0*60)/60*HH)+"px";blk.style.height=Math.max((sel.e-sel.s)/60*HH,22)+"px";
+  $("lab").textContent=hmOf(sel.s)+"〜"+hmOf(sel.e);
+  $("pick").textContent=$("day").value+"　"+hmOf(sel.s)+"〜"+hmOf(sel.e)+"（"+(sel.e-sel.s)+"分）";
+  links();
+}
+col.addEventListener("click",function(ev){
+  if(ev.target!==col||$("all").checked)return;
+  var m=snap((ev.clientY-col.getBoundingClientRect().top)/HH*60+H0*60-30);
+  sel={s:m,e:m+60};clamp();draw();log("枠を作った "+hmOf(sel.s)+"〜"+hmOf(sel.e));
+});
+var dg=null;
+function down(ev,mode){dg={y:ev.clientY,s:sel.s,e:sel.e,mode:mode,id:ev.pointerId};try{ev.currentTarget.setPointerCapture(ev.pointerId)}catch(e){}ev.stopPropagation();ev.preventDefault()}
+blk.addEventListener("pointerdown",function(ev){if(ev.target.id!=="grip")down(ev,"move")});
+$("grip").addEventListener("pointerdown",function(ev){down(ev,"size")});
+function move(ev){
+  if(!dg||ev.pointerId!==dg.id)return;
+  var d=snap((ev.clientY-dg.y)/HH*60);
+  if(dg.mode==="move"){sel.s=dg.s+d;sel.e=dg.e+d;clamp()}
+  else{sel.e=Math.min(H1*60,Math.max(dg.s+SNAP,dg.e+d))}
+  draw();
+}
+function up(ev){if(dg&&ev.pointerId===dg.id){log((dg.mode==="move"?"枠を動かした ":"長さを変えた ")+hmOf(sel.s)+"〜"+hmOf(sel.e));dg=null}}
+[blk,$("grip")].forEach(function(x){x.addEventListener("pointermove",move);x.addEventListener("pointerup",up);x.addEventListener("pointercancel",up)});
+$("all").addEventListener("change",draw);$("day").addEventListener("change",draw);$("ttl").addEventListener("input",links);
+
+/* ---- 登録画面の開き方 ---- */
+function parts(){
+  var d=$("day").value.replace(/-/g,""),all=$("all").checked;
+  if(all)return {all:true,s:d,e:d};
+  if(!sel)return null;
+  return {all:false,s:d+"T"+pad(Math.floor(sel.s/60))+pad(sel.s%60),e:(sel.e>=1440?d+"T2359":d+"T"+pad(Math.floor(sel.e/60))+pad(sel.e%60))};
+}
+function ics(p,title){
+  var esc=function(v){return String(v||"").replace(/[\r\n]+/g," ").replace(/([\\;,])/g,"\\$1")};
+  var z=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+  var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//yotei//test//JA","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT","UID:"+Date.now()+"-"+Math.floor(Math.random()*1e6)+"@yotei","DTSTAMP:"+z];
+  if(p.all){
+    var y=+p.s.slice(0,4),m=+p.s.slice(4,6),d=+p.s.slice(6,8),n=new Date(Date.UTC(y,m-1,d+1));
+    L.push("DTSTART;VALUE=DATE:"+p.s,"DTEND;VALUE=DATE:"+n.getUTCFullYear()+pad(n.getUTCMonth()+1)+pad(n.getUTCDate()));
+  }else L.push("DTSTART;TZID=Asia/Tokyo:"+p.s+"00","DTEND;TZID=Asia/Tokyo:"+p.e+"00");
+  L.push("SUMMARY:"+(esc(title)||"新しい予定"),"END:VEVENT","END:VCALENDAR");
+  return L.join("\r\n")+"\r\n";
+}
+function fmt(v){return v.slice(0,4)+"/"+v.slice(4,6)+"/"+v.slice(6,8)+(v.length>8?" "+v.slice(9,11)+":"+v.slice(11,13):"")} /* ショートカットが日付として読める形 */
+var blobUrl="";
+function links(){
+  var p=parts(),t=$("ttl").value.trim(),ids=["a1","a2","a3","a4"];
+  ids.forEach(function(id){$(id).style.opacity=p?"1":".4"});
+  var day=$("day").value.split("-"),ref=Date.UTC(+day[0],+day[1]-1,+day[2],(sel&&!$("all").checked?Math.floor(sel.s/60):9)-9,0);
+  $("a5").href="calshow:"+Math.round((ref-Date.UTC(2001,0,1))/1000);
+  $("a6").href="shortcuts://run-shortcut?name="+encodeURIComponent("予定を送る");
+  if(!p){ids.forEach(function(id){$(id).removeAttribute("href")});return}
+  var text=ics(p,t);
+  $("a1").href="data:text/calendar;charset=utf-8,"+encodeURIComponent(text);
+  try{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(new Blob([text],{type:"text/calendar"}));$("a2").href=blobUrl}catch(e){$("a2").removeAttribute("href")}
+  $("a3").href=API_URL+"?ics=1&t="+encodeURIComponent(t)+"&s="+p.s+"&e="+p.e;
+  $("a4").href="shortcuts://run-shortcut?name=yotei-add&input=text&text="+encodeURIComponent([t||"新しい予定",fmt(p.s),fmt(p.e),p.all?"1":"0"].join(FS));
+}
+["a1","a2","a3","a4","a5","a6"].forEach(function(id,i){
+  $(id).addEventListener("click",function(ev){
+    if(!$(id).getAttribute("href")){ev.preventDefault();log("先に時間をえらんでください");return}
+    log("「"+"①②③④⑤⑥".charAt(i)+"」を押した");
   });
-  $("clear").addEventListener("click",function(){set("sc_log","");$("log").textContent="";log("きろくを消した")});
+});
+document.addEventListener("visibilitychange",function(){log(document.hidden?"画面がかくれた":"画面にもどった")});
+$("copy").addEventListener("click",function(){
+  var t=$("log").textContent;
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){$("copy").textContent="コピーしました"},function(){$("copy").textContent="コピーできません。長押しで選んでください"});
+  else $("copy").textContent="コピーできません。長押しで選んでください";
+});
+$("log").textContent=get("reg_log")||"";
+log("画面を開いた");draw();
 })();
 </script>
 </body>
