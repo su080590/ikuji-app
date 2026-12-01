@@ -13,6 +13,8 @@
 html,body{height:100%;margin:0;overflow:hidden}
 body{position:fixed;inset:0;width:100%;display:flex;flex-direction:column;font-family:-apple-system,"Hiragino Sans",sans-serif;font-size:15px;line-height:1.6;background:var(--bg);color:var(--ink);padding-top:env(safe-area-inset-top)}
 button,input{font:inherit;color:inherit}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,pre{-webkit-user-select:text;user-select:text}
 .hd{padding:10px 12px 8px;display:flex;flex-direction:column;gap:8px}
 .r{display:flex;gap:8px;align-items:center}
 .r b{font-size:17px}
@@ -44,15 +46,12 @@ pre{margin:0;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:brea
   <div class="r"><b>予定の登録テスト</b><small id="mode"></small></div>
   <div class="r"><input type="date" id="day" aria-label="日付"><label><input type="checkbox" id="all">終日</label></div>
   <div class="r"><input type="text" id="ttl" placeholder="タイトル（空でもよい）" aria-label="タイトル" autocomplete="off"></div>
-  <div class="r"><span id="pick">時間軸の空いている所を押してください</span></div>
+  <div class="r"><span id="pick">時間軸の空いている所を長押ししてください</span></div>
 </div>
 <div id="sc"><div id="grid"><div id="hrs"></div><div id="col"><div id="blk" hidden><span id="lab"></span><span id="grip" aria-label="長さを変える"></span></div></div></div></div>
 <div class="ft">
   <div class="bt">
-    <a class="b" id="a1">⑦ Safari で開く<br>（予定のファイル）</a>
-    <a class="b" id="a4">④ ショートカット<br>yotei-add で開く</a>
-    <a class="b s" id="a3">③ ファイルで開く<br>（GAS から・前と同じ）</a>
-    <a class="b s" id="a2">⑧ Safari で開く<br>（別の書き方）</a>
+    <a class="b" id="a1" style="grid-column:1/-1;font-size:15px;padding:13px 6px">カレンダーに追加（Safari が開きます）</a>
     <a class="b s" id="a5">⑤ この日のカレンダー<br>App を開く</a>
     <a class="b s" id="a6">⑥ 取り込み<br>（予定を送る）</a>
   </div>
@@ -89,18 +88,36 @@ function clamp(){
 function draw(){
   var all=$("all").checked;
   if(all){blk.hidden=true;$("pick").textContent=$("day").value+"　終日";links();return}
-  if(!sel){blk.hidden=true;$("pick").textContent="時間軸の空いている所を押してください";links();return}
+  if(!sel){blk.hidden=true;$("pick").textContent="時間軸の空いている所を長押ししてください";links();return}
   blk.hidden=false;
   blk.style.top=((sel.s-H0*60)/60*HH)+"px";blk.style.height=Math.max((sel.e-sel.s)/60*HH,22)+"px";
   $("lab").textContent=hmOf(sel.s)+"〜"+hmOf(sel.e);
   $("pick").textContent=$("day").value+"　"+hmOf(sel.s)+"〜"+hmOf(sel.e)+"（"+(sel.e-sel.s)+"分）";
   links();
 }
-col.addEventListener("click",function(ev){
-  if(ev.target!==col||$("all").checked)return;
-  var m=snap((ev.clientY-col.getBoundingClientRect().top)/HH*60+H0*60-30);
-  sel={s:m,e:m+60};clamp();draw();log("枠を作った "+hmOf(sel.s)+"〜"+hmOf(sel.e));
-});
+/* 長押し（0.4秒）で1時間の枠ができる。そのまま指を動かすと枠が動く。短く押す・なぞるだけなら何も起きない（画面が動くだけ） */
+var lp=null;
+function mAt(y){return snap((y-col.getBoundingClientRect().top)/HH*60+H0*60-30)}
+function tOf(ev){for(var i=0;i<ev.changedTouches.length;i++)if(lp&&ev.changedTouches[i].identifier===lp.id)return ev.changedTouches[i];return null}
+col.addEventListener("touchstart",function(ev){
+  if(ev.target!==col||$("all").checked||ev.touches.length!==1)return;
+  var t=ev.changedTouches[0];
+  lp={id:t.identifier,x:t.clientX,y:t.clientY,on:false,timer:setTimeout(function(){
+    if(!lp)return;lp.on=true;var m=mAt(lp.y);sel={s:m,e:m+60};clamp();draw();blk.style.transform="scale(1.02)";
+  },400)};
+},{passive:true});
+col.addEventListener("touchmove",function(ev){
+  var t=tOf(ev);if(!t)return;
+  if(!lp.on){if(Math.abs(t.clientY-lp.y)>8||Math.abs(t.clientX-lp.x)>8){clearTimeout(lp.timer);lp=null}return}
+  ev.preventDefault();var m=mAt(t.clientY);sel={s:m,e:m+60};clamp();draw();
+},{passive:false});
+function lpEnd(ev){
+  var t=tOf(ev);if(!t)return;clearTimeout(lp.timer);
+  if(lp.on){blk.style.transform="";log("長押しで枠を作った "+hmOf(sel.s)+"〜"+hmOf(sel.e));if(ev.cancelable)ev.preventDefault()}
+  lp=null;
+}
+col.addEventListener("touchend",lpEnd);col.addEventListener("touchcancel",lpEnd);
+document.addEventListener("contextmenu",function(ev){if(ev.target.tagName!=="INPUT"&&ev.target.tagName!=="PRE")ev.preventDefault()});
 var dg=null;
 function down(ev,mode){dg={y:ev.clientY,s:sel.s,e:sel.e,mode:mode,id:ev.pointerId};try{ev.currentTarget.setPointerCapture(ev.pointerId)}catch(e){}ev.stopPropagation();ev.preventDefault()}
 blk.addEventListener("pointerdown",function(ev){if(ev.target.id!=="grip")down(ev,"move")});
@@ -137,23 +154,19 @@ function ics(p,title){
 function fmt(v){return v.slice(0,4)+"/"+v.slice(4,6)+"/"+v.slice(6,8)+(v.length>8?" "+v.slice(9,11)+":"+v.slice(11,13):"")} /* ショートカットが日付として読める形 */
 
 function links(){
-  var p=parts(),t=$("ttl").value.trim(),ids=["a1","a2","a3","a4"];
+  var p=parts(),t=$("ttl").value.trim(),ids=["a1"];
   ids.forEach(function(id){$(id).style.opacity=p?"1":".4"});
   var day=$("day").value.split("-"),ref=Date.UTC(+day[0],+day[1]-1,+day[2],(sel&&!$("all").checked?Math.floor(sel.s/60):9)-9,0);
   $("a5").href="calshow:"+Math.round((ref-Date.UTC(2001,0,1))/1000);
   $("a6").href="shortcuts://run-shortcut?name="+encodeURIComponent("予定を送る");
   if(!p){ids.forEach(function(id){$(id).removeAttribute("href")});return}
-  var text=ics(p,t);
-  var gas=API_URL+"?ics=1&t="+encodeURIComponent(t)+"&s="+p.s+"&e="+p.e;
+    var gas=API_URL+"?ics=1&t="+encodeURIComponent(t)+"&s="+p.s+"&e="+p.e;
   $("a1").href="x-safari-"+gas;                                   /* ⑦ ホーム画面アプリの外（本物の Safari）で開く */
-  $("a2").href="com-apple-mobilesafari-tab:"+gas;                  /* ⑧ 同じねらいの、別の書き方 */
-  $("a3").href=gas;
-  $("a4").href="shortcuts://run-shortcut?name=yotei-add&input=text&text="+encodeURIComponent([t||"新しい予定",fmt(p.s),fmt(p.e),p.all?"1":"0"].join(FS));
 }
-["a1","a2","a3","a4","a5","a6"].forEach(function(id,i){
+["a1","a5","a6"].forEach(function(id,i){
   $(id).addEventListener("click",function(ev){
     if(!$(id).getAttribute("href")){ev.preventDefault();log("先に時間をえらんでください");return}
-    log("「"+"⑦⑧③④⑤⑥".charAt(i)+"」を押した");
+    log("「"+["追加","⑤","⑥"][i]+"」を押した");
   });
 });
 document.addEventListener("visibilitychange",function(){log(document.hidden?"画面がかくれた":"画面にもどった")});
