@@ -35,13 +35,13 @@ p.note{font-size:13px;line-height:1.7;color:var(--muted);margin:14px 2px 0}
     <h1>日時が読めませんでした</h1>
     <p id="when2">カレンダーの画面にもどって、もう一度ためしてください。</p>
   </div>
-  <p class="note">追加したら、左上の「◀ カレンダー」でもどってください。<br>このページは、どこにも送りません。</p>
+  <p class="note">追加の画面が出ないときは、上のボタンを押してください。<br>追加したら、左上の「◀ カレンダー」でもどってください。<br>このページは、どこにも送りません。</p>
   <p class="note" id="ver"></p>
 </main>
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-01c";
+var VERSION="2026-12-01d";
 var WDJ="日月火水木金土";
 function pad(n){return String(n).padStart(2,"0")}
 /* 予定のファイルの中身を作る。日時が読めなければ ''（cal.gs の ics_ と同じ決まり） */
@@ -85,8 +85,12 @@ $("when").textContent=label(s,e);
 try{$("go").href=URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"}))}
 catch(err){$("go").removeAttribute("download");$("go").href="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics)}
 $("ok").hidden=false;
-/* ためし：?auto=1 のときだけ、開いたらすぐ自分でボタンを押す（iPhone が止めたら、何も起きない。そのときは手で押す） */
-if(q.get("auto")==="1")setTimeout(function(){try{$("go").click()}catch(err){}},300);
+/* 開いたらすぐ、自分でボタンを押す（2026-12-01 夫の実機で、押さなくても Apple の追加画面が出た）。
+   iPhone が止めたら何も起きないので、そのときは手で押す。?auto=0 なら自動で押さない。
+   同じタブで読み直されたときに、また出ないよう、1つのリンクにつき1回だけ */
+var seen=false,sk="add-auto"+location.search;
+try{seen=sessionStorage.getItem(sk)==="1";sessionStorage.setItem(sk,"1")}catch(err){}
+if(q.get("auto")!=="0"&&!seen)setTimeout(function(){try{$("go").click()}catch(err){}},300);
 })();
 </script>
 </body>
