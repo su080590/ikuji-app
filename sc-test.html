@@ -49,10 +49,10 @@ pre{margin:0;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:brea
 <div id="sc"><div id="grid"><div id="hrs"></div><div id="col"><div id="blk" hidden><span id="lab"></span><span id="grip" aria-label="長さを変える"></span></div></div></div></div>
 <div class="ft">
   <div class="bt">
-    <a class="b" id="a1">① ファイルで開く<br>（その場で作る）</a>
-    <a class="b" id="a2">② ファイルで開く<br>（別の作り方）</a>
-    <a class="b" id="a3">③ ファイルで開く<br>（GAS から）</a>
+    <a class="b" id="a1">⑦ Safari で開く<br>（予定のファイル）</a>
     <a class="b" id="a4">④ ショートカット<br>yotei-add で開く</a>
+    <a class="b s" id="a3">③ ファイルで開く<br>（GAS から・前と同じ）</a>
+    <a class="b s" id="a2">⑧ Safari で開く<br>（別の書き方）</a>
     <a class="b s" id="a5">⑤ この日のカレンダー<br>App を開く</a>
     <a class="b s" id="a6">⑥ 取り込み<br>（予定を送る）</a>
   </div>
@@ -113,7 +113,7 @@ function move(ev){
   draw();
 }
 function up(ev){if(dg&&ev.pointerId===dg.id){log((dg.mode==="move"?"枠を動かした ":"長さを変えた ")+hmOf(sel.s)+"〜"+hmOf(sel.e));dg=null}}
-[blk,$("grip")].forEach(function(x){x.addEventListener("pointermove",move);x.addEventListener("pointerup",up);x.addEventListener("pointercancel",up)});
+blk.addEventListener("pointermove",move);blk.addEventListener("pointerup",up);blk.addEventListener("pointercancel",up); /* つまみの分は、枠まで伝わってくるので、ここだけで受ける */
 $("all").addEventListener("change",draw);$("day").addEventListener("change",draw);$("ttl").addEventListener("input",links);
 
 /* ---- 登録画面の開き方 ---- */
@@ -135,7 +135,7 @@ function ics(p,title){
   return L.join("\r\n")+"\r\n";
 }
 function fmt(v){return v.slice(0,4)+"/"+v.slice(4,6)+"/"+v.slice(6,8)+(v.length>8?" "+v.slice(9,11)+":"+v.slice(11,13):"")} /* ショートカットが日付として読める形 */
-var blobUrl="";
+
 function links(){
   var p=parts(),t=$("ttl").value.trim(),ids=["a1","a2","a3","a4"];
   ids.forEach(function(id){$(id).style.opacity=p?"1":".4"});
@@ -144,15 +144,16 @@ function links(){
   $("a6").href="shortcuts://run-shortcut?name="+encodeURIComponent("予定を送る");
   if(!p){ids.forEach(function(id){$(id).removeAttribute("href")});return}
   var text=ics(p,t);
-  $("a1").href="data:text/calendar;charset=utf-8,"+encodeURIComponent(text);
-  try{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(new Blob([text],{type:"text/calendar"}));$("a2").href=blobUrl}catch(e){$("a2").removeAttribute("href")}
-  $("a3").href=API_URL+"?ics=1&t="+encodeURIComponent(t)+"&s="+p.s+"&e="+p.e;
+  var gas=API_URL+"?ics=1&t="+encodeURIComponent(t)+"&s="+p.s+"&e="+p.e;
+  $("a1").href="x-safari-"+gas;                                   /* ⑦ ホーム画面アプリの外（本物の Safari）で開く */
+  $("a2").href="com-apple-mobilesafari-tab:"+gas;                  /* ⑧ 同じねらいの、別の書き方 */
+  $("a3").href=gas;
   $("a4").href="shortcuts://run-shortcut?name=yotei-add&input=text&text="+encodeURIComponent([t||"新しい予定",fmt(p.s),fmt(p.e),p.all?"1":"0"].join(FS));
 }
 ["a1","a2","a3","a4","a5","a6"].forEach(function(id,i){
   $(id).addEventListener("click",function(ev){
     if(!$(id).getAttribute("href")){ev.preventDefault();log("先に時間をえらんでください");return}
-    log("「"+"①②③④⑤⑥".charAt(i)+"」を押した");
+    log("「"+"⑦⑧③④⑤⑥".charAt(i)+"」を押した");
   });
 });
 document.addEventListener("visibilitychange",function(){log(document.hidden?"画面がかくれた":"画面にもどった")});
