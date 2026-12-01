@@ -270,6 +270,7 @@ footer span:last-child{text-align:right;flex:none}
     </div>
     <p id="cfmsg"></p>
     <button class="act sub" id="tokreset">合言葉を入れ直す</button>
+    <p class="cfm" id="ver" style="margin-top:10px;text-align:right"></p>
   </div>
   <div id="sheet" hidden>
     <button class="xbtn" id="shx" aria-label="閉じる">×</button>
@@ -295,7 +296,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-01c";
+var VERSION="2026-12-01d";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -743,6 +744,7 @@ $("cfwgo").addEventListener("click",function(){
     cfMsg((res&&res.message)||"保存できませんでした");
   }).catch(function(){cfMsg("保存できませんでした（電波を確認してください）")});
 });
+$("ver").textContent="画面の版 "+VERSION;
 $("cfx").addEventListener("click",function(){$("cfg").hidden=true});
 $("tokreset").addEventListener("click",function(){$("cfg").hidden=true;$("tokin").value="";$("tokmsg").textContent="";$("tok").hidden=false});
 
@@ -772,15 +774,15 @@ function dayLabel(k){var d=ymd(k);return (d.getMonth()+1)+"月"+d.getDate()+"日
 function openSheet(e){
   var c=calOf(e.cal);
   $("sha").hidden=true;
-  var so=$("shopen");so.hidden=e.kind==="rem";
-  if(e.kind!=="rem"){var dd=ymd(e.day);so.href="calshow:"+Math.round((Date.UTC(dd.getFullYear(),dd.getMonth(),dd.getDate(),(e.start&&!e.allDay?e.start.getHours():9)-9,0)-Date.UTC(2001,0,1))/1000)}
+  var so=$("shopen");so.hidden=e.kind==="rem"||!!e.src; /* iPhone のカレンダーに無い予定（TimeTree・手入力）には出さない */
+  if(!so.hidden){var dd=ymd(e.day);so.href="calshow:"+Math.round((Date.UTC(dd.getFullYear(),dd.getMonth(),dd.getDate(),(e.start&&!e.allDay?e.start.getHours():9)-9,0)-Date.UTC(2001,0,1))/1000)}
   $("sht").textContent=e.title;
   var w=dayLabel(e.day),t;
   if(e.kind==="rem")t=w+(e.start?" "+hm(e.start):"")+" 期限"+(e.done?"・完了":"");
   else t=e.allDay?w+" 終日":w+" "+hm(e.start)+(e.end?"〜"+hm(e.end):"");
   $("shw").textContent=t;
   var sc=$("shc");sc.textContent="";sc.style.setProperty("--c",c.color);
-  sc.appendChild(el("i"));sc.appendChild(el("span",null,c.label+(c.kind==="rem"?"（リマインダー）":"")+(c.share==="共有"?"・共有":"")+(e.src==="TimeTree"?"・TimeTree から":"")));
+  sc.appendChild(el("i"));sc.appendChild(el("span",null,c.label+(c.kind==="rem"?"（リマインダー）":"")+(c.share==="共有"?"・共有":"")+(e.src==="TimeTree"?"・TimeTree から":e.src?"・"+e.src:"")));
   $("shl").textContent=e.loc||"";
   var desc=(e.desc||"").trim();
   $("shd").textContent=desc.length>320?desc.slice(0,320)+"…":desc;
@@ -818,7 +820,7 @@ function splitDay(evs,k){
 function renderDay(){
   var map=byDay(),k=state.dayKey;
   var p=splitDay(map[k]||[],k),first=p.lo;
-  var h0=Math.max(0,Math.min(first,7)),h1=24,total=(h1-h0)*HH;
+  var h0=0,h1=24,total=(h1-h0)*HH; /* いつも 0時から出す（前は 7時からで、朝早い時間に予定を足せなかった。2026-12-01d） */
   var hrs=$("dvhrs");hrs.textContent="";hrs.style.height=total+"px";
   for(var h=h0+1;h<h1;h++){var sp=el("span",null,h+"時");sp.style.top=(h-h0)*HH+"px";hrs.appendChild(sp)}
   var d=ymd(k),t=$("dvt0"),col=$("dvc0");
