@@ -29,8 +29,7 @@ p.note{font-size:13px;line-height:1.7;color:var(--muted);margin:14px 2px 0}
   <div class="card" id="ok" hidden>
     <h1 id="ttl"></h1>
     <p id="when"></p>
-    <a class="act" id="go" href="#">カレンダーに追加</a>
-    <a class="act sub" id="go2" href="#" download="yotei.ics">出ないときは、こちら</a>
+    <a class="act" id="go" href="#" download="yotei.ics">カレンダーに追加</a>
   </div>
   <div class="card" id="ng" hidden>
     <h1>日時が読めませんでした</h1>
@@ -42,7 +41,7 @@ p.note{font-size:13px;line-height:1.7;color:var(--muted);margin:14px 2px 0}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-01a";
+var VERSION="2026-12-01b";
 var WDJ="日月火水木金土";
 function pad(n){return String(n).padStart(2,"0")}
 /* 予定のファイルの中身を作る。日時が読めなければ ''（cal.gs の ics_ と同じ決まり） */
@@ -82,8 +81,9 @@ var ics=buildIcs(t,s,e,new Date(),uid);
 if(!ics){$("ng").hidden=false;return}
 $("ttl").textContent=t.trim()||"新しい予定";
 $("when").textContent=label(s,e);
-$("go").href="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics);
-try{$("go2").href=URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"}))}catch(err){$("go2").hidden=true}
+/* ボタンの行き先は blob:（iPhone の Safari で、data: の形では Apple の追加画面が出なかった。2026-12-01 夫の実機） */
+try{$("go").href=URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"}))}
+catch(err){$("go").removeAttribute("download");$("go").href="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics)}
 $("ok").hidden=false;
 })();
 </script>
