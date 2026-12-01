@@ -135,6 +135,21 @@ footer span:last-child{text-align:right;flex:none}
 .blk.rem b::before{content:"○ "}
 .blk.rem.done b{text-decoration:line-through;opacity:.6}
 .blk.rem.done b::before{content:"✓ "}
+/* 予定の登録：空いている所を長押しすると枠ができる */
+#dayv{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#dayv input{-webkit-user-select:text;user-select:text}
+#nblk{position:absolute;left:4px;right:6px;border-radius:8px;background:color-mix(in srgb,var(--accent) 24%,var(--surface));box-shadow:inset 4px 0 0 var(--accent),0 0 0 1px var(--surface);touch-action:none;padding:1px 8px 0 12px;font-size:13px;line-height:20px;white-space:nowrap;font-weight:700;color:var(--accent);z-index:60}
+#ngrip{position:absolute;left:0;right:0;bottom:-16px;height:26px;touch-action:none;display:flex;align-items:flex-start;justify-content:center;padding-top:5px}
+#ngrip::after{content:"";width:36px;height:4px;border-radius:2px;background:var(--accent)}
+#nbar{padding:8px 12px;border-top:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:6px}
+#nbar[hidden]{display:none}
+.nr{display:flex;gap:8px;align-items:center}
+.nr b{flex:1;font-size:15px;color:var(--accent)}
+.nr label{display:flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap}
+.nr input[type=checkbox]{width:20px;height:20px}
+.nr input[type=text]{flex:1;min-width:0;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;font-size:16px}
+.nr button{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font-size:13px}
+.nr a{flex:none;height:38px;line-height:38px;padding:0 14px;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;text-decoration:none}
 .nowline{position:absolute;left:0;right:0;height:2px;background:var(--sun);z-index:40;pointer-events:none}
 .nowline::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--sun)}
 
@@ -218,11 +233,15 @@ footer span:last-child{text-align:right;flex:none}
 
   <section id="dayv" hidden aria-label="1日の時間表示">
     <div class="dvh">
-      <button id="dvback">‹ 月の表示へ</button><span class="dvhint">左右にスワイプで前後の日</span>
+      <button id="dvback">‹ 月の表示へ</button><span class="dvhint">左右にスワイプで前後の日<br>長押しで予定を追加</span>
       <div><button id="dvprev" aria-label="前の日">‹</button><button id="dvnext" aria-label="次の日">›</button></div>
     </div>
     <div class="dvweek" id="dvweek"></div>
     <div class="dvtitle"><small id="dvwk"></small><span id="dvdate"></span><em id="dvhol"></em></div>
+    <div id="nbar" hidden>
+      <div class="nr"><b id="ntime"></b><label><input type="checkbox" id="nall">終日</label><button id="ncancel" type="button">やめる</button></div>
+      <div class="nr"><input type="text" id="nttl" maxlength="80" placeholder="タイトル" aria-label="タイトル" autocomplete="off"><a id="nadd" href="#">カレンダーに追加</a></div>
+    </div>
     <div class="dvtop"><span class="dval">終日</span><div class="dvt" id="dvt0"></div></div>
     <div class="dvscroll" id="dvscroll"><div class="dvgrid" id="dvgrid"><div class="dvhrs" id="dvhrs"></div><div class="dvcol" id="dvc0"></div></div></div>
   </section>
@@ -259,6 +278,7 @@ footer span:last-child{text-align:right;flex:none}
     <p class="calname" id="shc"></p>
     <p id="shl"></p>
     <p id="shd"></p>
+    <a class="act sub" id="shopen" href="#" hidden>カレンダー App でこの日を開く（直す・消す）</a>
     <div id="sha" hidden>
       <a class="act" id="runsc" href="#">iPhone の予定を今すぐ取り込む</a>
       <button class="act sub" id="refetch">読み直すだけ</button>
@@ -275,7 +295,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-01a";
+var VERSION="2026-12-01b";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -734,6 +754,7 @@ function openSync(){
   $("shc").textContent=syncAt?"最後の取り込み: "+syncAt:"";
   $("shl").textContent="「今すぐ取り込む」を押すとショートカットに切り替わります。終わったら左上の ◀ で戻ってください。戻ると自動で読み直します。";
   $("shd").textContent="";
+  $("shopen").hidden=true;
   $("sha").hidden=false;$sheet.hidden=false;
 }
 $("runsc").href="shortcuts://run-shortcut?name="+encodeURIComponent(SHORTCUT);
@@ -751,6 +772,8 @@ function dayLabel(k){var d=ymd(k);return (d.getMonth()+1)+"月"+d.getDate()+"日
 function openSheet(e){
   var c=calOf(e.cal);
   $("sha").hidden=true;
+  var so=$("shopen");so.hidden=e.kind==="rem";
+  if(e.kind!=="rem"){var dd=ymd(e.day);so.href="calshow:"+Math.round((Date.UTC(dd.getFullYear(),dd.getMonth(),dd.getDate(),(e.start&&!e.allDay?e.start.getHours():9)-9,0)-Date.UTC(2001,0,1))/1000)}
   $("sht").textContent=e.title;
   var w=dayLabel(e.day),t;
   if(e.kind==="rem")t=w+(e.start?" "+hm(e.start):"")+" 期限"+(e.done?"・完了":"");
@@ -831,6 +854,7 @@ function renderDay(){
     var n=new Date(),nl=el("div","nowline");
     nl.style.top=((n.getHours()*60+n.getMinutes()-h0*60)/60*HH)+"px";col.appendChild(nl);
   }
+  dvH0=h0;drawNew();
   return {h0:h0,first:first};
 }
 function openDay(k){
@@ -839,9 +863,10 @@ function openDay(k){
   var target=(k===todayKey?n.getHours()-1:(r.first<24?r.first:8))-r.h0;
   $("dvscroll").scrollTop=Math.max(0,target*HH-8);
 }
-function closeDay(){state.dayKey=null;$dayv.hidden=true;closeSheet()}
+function closeDay(){clearNew();state.dayKey=null;$dayv.hidden=true;closeSheet()}
 function goDay(k,dir){
   var top=$("dvscroll").scrollTop,d=ymd(k);
+  if(k!==state.dayKey)clearNew();
   state.dayKey=k;closeSheet();
   if(k<key(state.weeks[0])||k>key(addDays(state.weeks[state.weeks.length-1],6))){
     state.y=d.getFullYear();state.m=d.getMonth();buildMonth(false);
@@ -860,12 +885,92 @@ $dayv.addEventListener("touchstart",function(ev){var t=ev.touches[0];sw=ev.touch
 $dayv.addEventListener("touchend",function(ev){
   if(!sw)return;
   var t=ev.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;sw=null;
+  if(nbusy||ev.target.closest("#nblk,#nbar")){nbusy=false;return}
   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)shiftDay(dx<0?1:-1);
 },{passive:true});
 $dayv.addEventListener("click",function(ev){
   var c=ev.target.closest(".blk,.chip");
   if(c&&c._ev)openSheet(c._ev);
 });
+
+
+/* ---- 予定の登録: 時間表示の空いている所を長押し（0.4秒）→1時間の枠。枠を引くと動く。下のつまみで長さ。
+   「カレンダーに追加」は、予定のファイルを本物の Safari で開く（ホーム画面アプリの中では開けないため）。
+   Apple の「カレンダーに追加」の画面が出るので、そこでカレンダーをえらんで追加する。直す・消すは カレンダー App で ---- */
+var NSNAP=15,dvH0=0,nsel=null,nbusy=false,nwait=false,nlp=null,ndg=null;
+var STANDALONE=(navigator.standalone===true)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+var nblk=(function(){var b=el("div");b.id="nblk";b.appendChild(el("span",null,""));var g=el("span");g.id="ngrip";g.setAttribute("aria-label","長さを変える");b.appendChild(g);return b})();
+function nhm(m){return Math.floor(m/60)+":"+pad(m%60)}
+function nclamp(){var len=Math.max(NSNAP,nsel.e-nsel.s);nsel.s=Math.max(dvH0*60,Math.min(1440-len,nsel.s));nsel.e=Math.min(1440,nsel.s+len)}
+function nAt(y){return Math.round(((y-$("dvc0").getBoundingClientRect().top)/HH*60+dvH0*60-30)/NSNAP)*NSNAP}
+function drawNew(){
+  /* 上の帯が出たり消えたりすると時間軸がずれるので、そのぶん巻き位置を直して、指の下の時刻を変えない */
+  var c0=$("dvc0"),y0=c0.getBoundingClientRect().top;drawNew0();
+  var dy=c0.getBoundingClientRect().top-y0;if(dy)$("dvscroll").scrollTop+=dy;
+}
+function drawNew0(){
+  var bar=$("nbar"),b=nblk; /* 枠は作り直さない（引いている途中で消すと、指の動きが届かなくなる） */
+  if(!nsel||nsel.k!==state.dayKey){bar.hidden=true;if(b.parentNode)b.remove();return}
+  var all=$("nall").checked;bar.hidden=false;
+  $("ntime").textContent=all?"終日":nhm(nsel.s)+"〜"+nhm(nsel.e)+"（"+(nsel.e-nsel.s)+"分）";
+  if(all){if(b.parentNode)b.remove()}
+  else{
+    b.style.top=((nsel.s-dvH0*60)/60*HH)+"px";b.style.height=Math.max((nsel.e-nsel.s)/60*HH,22)+"px";
+    b.firstChild.textContent=nhm(nsel.s)+"〜"+nhm(nsel.e);
+    if(b.parentNode!==$("dvc0"))$("dvc0").appendChild(b);
+  }
+  var d=nsel.k.replace(/-/g,""),t=$("nttl").value.trim();
+  var st=all?d:d+"T"+pad(Math.floor(nsel.s/60))+pad(nsel.s%60),en=all?d:(nsel.e>=1440?d+"T2359":d+"T"+pad(Math.floor(nsel.e/60))+pad(nsel.e%60));
+  var u=API_URL+"?ics=1&t="+encodeURIComponent(t)+"&s="+st+"&e="+en;
+  $("nadd").href=(STANDALONE?"x-safari-":"")+u;
+}
+function clearNew(){if(!nsel)return;nsel=null;$("nttl").value="";$("nall").checked=false;drawNew()}
+(function(){
+  var col=$("dvc0");
+  function tOf(ev){for(var i=0;i<ev.changedTouches.length;i++)if(nlp&&ev.changedTouches[i].identifier===nlp.id)return ev.changedTouches[i];return null}
+  col.addEventListener("touchstart",function(ev){
+    if(ev.target!==col||ev.touches.length!==1)return;
+    var t=ev.changedTouches[0];
+    nlp={id:t.identifier,x:t.clientX,y:t.clientY,on:false,timer:setTimeout(function(){
+      if(!nlp)return;nlp.on=true;nbusy=true;$("nall").checked=false;var m=nAt(nlp.y);nsel={k:state.dayKey,s:m,e:m+60};nclamp();drawNew();
+    },400)};
+  },{passive:true});
+  col.addEventListener("touchmove",function(ev){
+    var t=tOf(ev);if(!t)return;
+    if(!nlp.on){if(Math.abs(t.clientY-nlp.y)>8||Math.abs(t.clientX-nlp.x)>8){clearTimeout(nlp.timer);nlp=null}return}
+    ev.preventDefault();var m=nAt(t.clientY);nsel.s=m;nsel.e=m+60;nclamp();drawNew();
+  },{passive:false});
+  function lpEnd(ev){var t=tOf(ev);if(!t)return;clearTimeout(nlp.timer);if(nlp.on&&ev.cancelable)ev.preventDefault();nlp=null}
+  col.addEventListener("touchend",lpEnd);col.addEventListener("touchcancel",lpEnd);
+  /* 枠を引く＝動かす／つまみを引く＝長さ。枠は描き直すたびに作り直すので、列でまとめて受ける */
+  col.addEventListener("pointerdown",function(ev){
+    var b=ev.target.closest("#nblk");if(!b||!nsel)return;
+    ndg={y:ev.clientY,s:nsel.s,e:nsel.e,size:ev.target.id==="ngrip",id:ev.pointerId};nbusy=true;
+    try{col.setPointerCapture(ev.pointerId)}catch(e){}
+    ev.preventDefault();
+  });
+  col.addEventListener("pointermove",function(ev){
+    if(!ndg||ev.pointerId!==ndg.id||!nsel)return;
+    var d=Math.round((ev.clientY-ndg.y)/HH*60/NSNAP)*NSNAP;
+    if(ndg.size)nsel.e=Math.min(1440,Math.max(ndg.s+NSNAP,ndg.e+d));
+    else{nsel.s=ndg.s+d;nsel.e=ndg.e+d;nclamp()}
+    drawNew();
+  });
+  function pEnd(ev){if(ndg&&ev.pointerId===ndg.id)ndg=null}
+  col.addEventListener("pointerup",pEnd);col.addEventListener("pointercancel",pEnd);
+  col.addEventListener("click",function(ev){if(ev.target===col)clearNew()});
+  $dayv.addEventListener("contextmenu",function(ev){if(ev.target.tagName!=="INPUT")ev.preventDefault()});
+  $("ncancel").addEventListener("click",clearNew);
+  $("nall").addEventListener("change",drawNew);
+  $("nttl").addEventListener("input",drawNew);
+  $("nadd").addEventListener("click",function(){nwait=true});
+  /* 追加からもどったら、枠を片づけて、取り込みをすすめる（取り込むまで、この画面には出ない） */
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden||!nwait)return;
+    nwait=false;clearNew();openSync();
+    $("shw").textContent="カレンダーに追加した予定は、取り込むとこの画面に出ます。追加をやめたときは、× で閉じてください。";
+  });
+})();
 
 /* ---- 操作: レールをなぞる／週をタップ／日付・予定をタップ ---- */
 var drag=null,STEP=34;
