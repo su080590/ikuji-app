@@ -275,9 +275,10 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-11-28g";
+var VERSION="2026-12-01a";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
+var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
 var PALETTE=["#0f766e","#b45309","#7c3aed","#2563eb","#be185d","#4d7c0f","#0e7490","#9a3412"];
 var DEFCOL={"家族":"#34c759","妻":"#af52de","自分用":"#32ade6","夫の予定":"#007aff","MUST":"#ff3b30","創業準備":"#ff9500","SiriがAppで検出":"#e0a800"};
 var WDJ="日月火水木金土";
@@ -328,6 +329,7 @@ var todayKey=key(now);
 var DEMO=/[?&]demo=1/.test(location.search);
 var token=get("cal_token")||"";
 var state={y:now.getFullYear(),m:now.getMonth(),focus:0,weeks:[],rows:[],dayKey:null,grid:get("wfc-grid")!=="0"};
+var hist=false,histBusy=false,histTried=false;
 var cals=[],events=[],raws=[],range={from:"",to:""},who="",syncAt="",loadedAt=0,loading=false,warn="";
 var hidden={};
 try{(JSON.parse(get("wfc-hidden3")||"[]")||[]).forEach(function(k){hidden[k]=1})}catch(e){hidden={}}
@@ -368,11 +370,13 @@ function onColor(hex){
 function showStatus(){
   var t=[];
   if(loading)t.push("読み込み中…");
+  if(histBusy)t.push("過去の予定を読み込み中…");
   if(warn)t.push(warn);
   else if(syncAt)t.push("iPhone の予定: "+syncAt+" 時点");
   if(range.from&&state.weeks.length){
     var a=key(state.weeks[0]),b=key(addDays(state.weeks[state.weeks.length-1],6));
-    if(b<range.from||a>range.to)t.push("この月は取り込みの期間の外です");
+    if(a<range.from&&!hist&&!histBusy&&!histTried&&a>=HIST_FROM)setTimeout(function(){loadHist()},0); /* 前の月へ動いたら、過去の分を読む */
+    if(!histBusy&&(b<range.from||a>range.to))t.push("この月は取り込みの期間の外です");
   }
   $status.textContent=t.join("／");$status.className=warn?"warn":"";
 }
@@ -449,7 +453,8 @@ function load(){
   if(!token){$("tok").hidden=false;return}
   if(loading)return;
   loading=true;showStatus();
-  api({api:"calGet"}).then(function(res){
+  var asked=hist;
+  api(asked?{api:"calGet",from:HIST_FROM}:{api:"calGet"}).then(function(res){
     loading=false;
     if(!res||!res.ok){
       warn=(res&&res.message)||"読み込めませんでした";
@@ -457,11 +462,25 @@ function load(){
       showStatus();return;
     }
     warn="";loadedAt=Date.now();
-    set("cal_cache",JSON.stringify(res));
+    if(!asked)set("cal_cache",JSON.stringify(res)); /* 端末に覚えるのは、ふだんの期間の分だけ（過去の分は大きいので覚えない） */
+    if(hist&&!asked)return; /* 読んでいる間に「過去も読む」に変わった。過去つきの読み込みにまかせる */
     applyData(res);renderCals();redraw();showStatus();
   }).catch(function(err){
     loading=false;warn="読み込めませんでした（電波を確認してください）"+(events.length?"。前回の内容を表示中":"");showStatus();
   });
+}
+
+/* 過去の予定をまとめて読む（1回だけ。そのあとの読み直しも、過去つきで読む） */
+function loadHist(done){
+  if(hist||DEMO||!token){if(done)done();return}
+  if(histBusy)return;
+  histBusy=true;showStatus();
+  api({api:"calGet",from:HIST_FROM}).then(function(res){
+    histBusy=false;
+    histTried=true; /* だめだったときに、何度もくり返さない（↻ で読み直せる） */
+    if(res&&res.ok){hist=true;warn="";loadedAt=Date.now();applyData(res);renderCals();redraw()}
+    showStatus();if(done)done();
+  }).catch(function(){histBusy=false;histTried=true;showStatus();if(done)done()});
 }
 
 /* ---- 月の組み立て ---- */
@@ -719,7 +738,7 @@ function openSync(){
 }
 $("runsc").href="shortcuts://run-shortcut?name="+encodeURIComponent(SHORTCUT);
 $("runsc").addEventListener("click",function(){loadedAt=0});
-$("refetch").addEventListener("click",function(){closeSheet();load()});
+$("refetch").addEventListener("click",function(){closeSheet();histTried=false;load()});
 document.addEventListener("visibilitychange",function(){
   if(document.hidden)return;
   var n=new Date();
@@ -999,9 +1018,14 @@ function renderSearch(){
     sc.appendChild(b);
   });
   box.textContent="";box.scrollTop=0;
+  if(!hist&&!histTried&&!DEMO&&token){
+    box.appendChild(el("div","sgh","過去の予定を読み込み中…（"+HIST_FROM.slice(0,4)+"年1月から）"));
+    loadHist(function(){if(!$("srch").hidden)renderSearch()});
+    if(!words.length)return;
+  }
   if(!words.length){
     var r=recents();
-    if(!r.length){box.appendChild(el("div","snone","タイトル・場所・メモ・カレンダーの名前からさがせます。さがせるのは、取り込んである期間（1か月前〜3か月先）の予定です。"));return}
+    if(!r.length){box.appendChild(el("div","snone","タイトル・場所・メモ・カレンダーの名前からさがせます。さがせるのは、2025年1月からの予定です。"));return}
     box.appendChild(el("div","sgh","最近さがした言葉"));
     var rc=el("div","srec");
     r.forEach(function(w){var b=el("button",null,w);b.type="button";b.addEventListener("click",function(){$("sq").value=w;renderSearch()});rc.appendChild(b)});
