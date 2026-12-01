@@ -35,7 +35,12 @@
   input.wide { width: 100%; }
   body.busy button:not(#undo):not(#closeMsg):not(.tab) { opacity: .45; pointer-events: none; }
   /* 上の見出し：画面の名前と、時間帯のあいさつ */
-  .top { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 4px 6px; }
+  .top { display: flex; align-items: center; gap: 6px; padding: 2px 4px 6px; }
+  .top #topSub { flex: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top .nowBtn { flex: none; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; background: var(--pl); color: var(--p); border-radius: 50%; }
+  .top .nowBtn svg { width: 17px; height: 17px; }
+  .top .seg button { font-size: 12px; padding: 5px 9px; }
+  .kHint { font-size: 11px; color: var(--mute); text-align: center; margin-top: 5px; }
   .top b { font-size: 18px; }
   .top span { font-size: 12px; color: var(--mute); }
   /* ===== 下のタブ（5つ）。横にスワイプしても切り替わる ===== */
@@ -104,15 +109,26 @@
   .grid button.on { background: transparent; color: var(--p); font-weight: 700; } .grid button.on .ki { background: var(--p); }
   .sum > .two:last-child .sr { border-bottom: 0; }
   /* のこり（在庫）のカード */
-  .skH { display: flex; align-items: center; justify-content: space-between; }
-  .skH button { background: transparent; padding: 2px 8px; font-size: 26px; color: var(--mute); line-height: 1; min-width: 44px; min-height: 36px; }
-  .sk2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .sk { text-align: left; background: transparent; padding: 3px 6px; border-radius: 10px; min-width: 0; }
-  .sk .sl { display: block; font-size: 11px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sk .sv { display: block; font-size: 19px; font-weight: 600; line-height: 1.25; }
-  .sk .sn2 { display: block; font-size: 12px; color: #555; }
-  .sk.low { background: #fff3e0; } .sk.low .sl, .sk.low .sv { color: var(--warn); }
-  .skShop { display: block; font-size: 12px; color: var(--p); text-decoration: none; padding: 2px 6px 0; }
+  /* のこり：1行にまとめる（12-01a）。名前・あと何日・残りの数を横にならべ、下に細い棒 */
+  .skc { display: flex; align-items: center; gap: 4px; padding-top: 7px; padding-bottom: 7px; }
+  .skc #skGear { background: transparent; padding: 2px 6px; font-size: 24px; color: var(--mute); line-height: 1; flex: none; }
+  .sk2 { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; min-width: 0; }
+  .sk { display: block; width: 100%; text-align: left; background: transparent; padding: 3px 6px; border-radius: 9px; min-width: 0; font-weight: 400; }
+  .sk .l1 { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+  .sk .sl { font-size: 12px; color: #555; }
+  .sk .sv { font-size: 18px; font-weight: 600; color: var(--ink); } .sk .sv small { font-size: 11px; font-weight: 400; }
+  .sk .sn2 { font-size: 11px; color: var(--mute); margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+  .sk .bar { display: block; height: 3px; border-radius: 2px; background: var(--line); margin-top: 3px; overflow: hidden; }
+  .sk .bar i { display: block; height: 100%; background: var(--p); }
+  .sk.low { background: #fff3e0; } .sk.low .sl, .sk.low .sv, .sk.low .sn2 { color: var(--warn); } .sk.low .bar i { background: #f0a030; }
+  .buyShop { display: block; text-align: center; font-size: 15px; color: var(--p); text-decoration: none; background: var(--pl); border-radius: 11px; padding: 10px; margin-bottom: 6px; }
+  /* 時刻の行（12-01a）：ボタンを押して出る画面のいちばん上。「今」「5分前」「15分前」と、日時えらび */
+  .whenRow { margin: 0 0 10px; flex-wrap: wrap; }
+  .whenRow .lb { font-size: 13px; color: var(--mute); }
+  .whenRow .wc { font-size: 13px; padding: 7px 10px; border-radius: 16px; background: #f1f0f7; color: #555; }
+  .whenRow .wc.on { background: var(--p); color: #fff; }
+  #kinds button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .tlPick { position: relative; padding: 4px 10px; } .tlPick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; }
   .pk { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; background: transparent; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 4px; font-size: 15px; }
   .pk.on { background: var(--pl); color: var(--ink); font-weight: 700; }
   .skSet { border-top: 1px solid var(--line); padding: 8px 0; } .skSet b { font-size: 14px; } .skSet .cur { font-size: 12px; color: var(--mute); margin-left: 6px; }
@@ -276,7 +292,11 @@
     <div class="hint">このスマホに保存され、次からは聞かれません。</div>
   </div>
 
-  <div class="top"><b id="topName">つけとこ</b><span id="topSub"></span></div>
+  <div class="top"><b id="topName">つけとこ</b><span id="topSub"></span>
+    <!-- 読み直しと、パパ・ママの切りかえは上に（まん中にあると、まちがえて触るため。12-01a） -->
+    <button class="nowBtn" id="nowBtn" aria-label="時刻を今に戻して読み直す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button>
+    <div class="seg" id="whoSeg"><button data-who="パパ" class="on">パパ</button><button data-who="ママ">ママ</button></div>
+  </div>
 
   <!-- ===== つけとこ（記録する） ===== -->
   <div id="viewRec">
@@ -306,14 +326,6 @@
   </div>
 
   <div class="card">
-    <div class="dtRow">
-      <div class="dtBtn" id="dtBtn"><span id="dtDay">今日</span><span id="dtTime">0:00</span><input type="date" id="dDate" aria-label="記録の日付"><input type="time" id="dTime" aria-label="記録の時刻"></div>
-      <button class="nowBtn" id="nowBtn" aria-label="時刻を今に戻して読み直す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button>
-      <div class="seg" id="whoSeg"><button data-who="パパ" class="on">パパ</button><button data-who="ママ">ママ</button></div>
-    </div>
-  </div>
-
-  <div class="card">
     <div class="grid" id="kinds">
       <button data-k="ミルク"><span class="ki" aria-hidden="true">🍼</span>ミルク</button>
       <button data-k="母乳"><span class="ki" aria-hidden="true">🤱</span>母乳</button>
@@ -328,6 +340,7 @@
       <button data-k="身長"><span class="ki" aria-hidden="true">📏</span>身長</button>
       <button data-k="メモ"><span class="ki" aria-hidden="true">📝</span>メモ</button>
     </div>
+    <div class="kHint">時刻は、押して出る画面でえらべます（寝た・おしっこなどは長押し）</div>
   </div>
 
   <!-- 予想（グラフ画面から移した。2026-11-10） -->
@@ -339,15 +352,15 @@
   </div>
 
   <!-- のこり（在庫）：ミルクとおむつ。品物を押すと「買った」、歯車で「数え直す」（11-25a） -->
-  <div class="card" id="skCard" hidden>
-    <div class="skH"><h2>のこり（押すと「買った」）</h2><button id="skGear" aria-label="のこりの設定">⚙︎</button></div>
+  <div class="card skc" id="skCard" hidden>
     <div class="sk2" id="skBox"></div>
+    <button id="skGear" aria-label="のこりの設定">⚙︎</button>
   </div>
   </div>
 
   <!-- ===== ながれ（タイムライン） ===== -->
   <div id="viewTl" hidden>
-    <div class="tlNav"><button id="tlPrev">‹</button><b id="tlDate">今日</b><button id="tlNext">›</button></div>
+    <div class="tlNav"><button id="tlPrev">‹</button><span class="tlPick"><b id="tlDate">今日</b><input type="date" id="tlPick" aria-label="日付をえらぶ"></span><button id="tlNext">›</button></div>
     <div class="card tlSum" id="tlSum">読み込み中…</div>
     <div class="rc tlBox" id="tlBox"><div class="ri" id="tlList" style="margin-top:0;padding-top:0;border-top:0"></div></div>
   </div>
@@ -441,6 +454,14 @@
   <div class="sheetBg" id="panelBg" hidden>
     <div class="sheet">
       <div class="sheetHead"><button id="pCancel">キャンセル</button><b id="pTitle"></b><span style="width:70px"></span></div>
+      <div class="dtRow whenRow" id="whenRow">
+        <span class="lb">いつ</span>
+        <button class="wc on" data-ago="0">今</button><button class="wc" data-ago="5">5分前</button><button class="wc" data-ago="15">15分前</button>
+        <div class="dtBtn" id="dtBtn"><span id="dtDay">今日</span><span id="dtTime">0:00</span><input type="date" id="dDate" aria-label="記録の日付"><input type="time" id="dTime" aria-label="記録の時刻"></div>
+      </div>
+      <div id="p-いつ" class="panel" hidden>
+        <button class="go" id="whenGo">この時刻で記録</button>
+      </div>
       <div id="p-ミルク" class="panel" hidden>
         <div class="grid3">
           <button data-ml="20">20</button><button data-ml="40">40</button><button data-ml="60">60</button>
@@ -456,6 +477,7 @@
       <div id="p-離乳食" class="panel" hidden>
         <div class="row"><input id="foodIn" class="wide" placeholder="食べたもの（例：おかゆ、豆腐、玉ねぎ）"></div>
         <div class="row">量 <input type="number" id="foodG" inputmode="numeric"> g（空でもOK）</div>
+        <div class="row"><input id="foodMemo" class="wide" placeholder="メモ（空でもOK。例：よく食べた）"></div>
         <button class="go" id="foodGo">記録</button>
       </div>
       <div id="p-うんち" class="panel" hidden>
@@ -463,6 +485,7 @@
         <button class="go" id="poopGo">様子はえらばずに記録</button>
       </div>
       <div id="p-買った" class="panel" hidden>
+        <a class="buyShop" id="buyShop" target="_blank" rel="noopener" hidden>お店を開く ↗</a>
         <div id="buyBox"></div>
         <div class="row">ほかの数 <input type="number" id="buyIn" inputmode="numeric" style="width:90px"> <span id="buyUnit"></span></div>
         <button class="go" id="buyGo">えらんでください</button>
@@ -518,7 +541,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-11-26a';
+  var VERSION = '2026-12-01a';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -655,12 +678,17 @@
   }
   function parseYmd(s) { var p = s.split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
   function dayList() { var a = []; for (var i = 29; i >= 0; i--) a.push(ymd(addDays(today0(), -i))); return a; }
+  var agoSel = 0; // 時刻の行で、どれをえらんでいるか（0＝今／5・15＝◯分前／-1＝日時をえらんだ）
   function drawDT() { setT('dtDay', dayLabel(parseYmd(selDay))); setT('dtTime', selH + ':' + pad(selM)); dtBtn.classList.toggle('custom', custom);
+    document.querySelectorAll('#whenRow .wc').forEach(function (c) { c.classList.toggle('on', Number(c.dataset.ago) === agoSel); });
     $('dDate').max = ymd(today0()); $('dDate').value = selDay; $('dTime').value = pad(selH) + ':' + pad(selM); }
   // iPhone 標準の日時選び（11-14a）。空にされたら（リセット）今の時刻に戻す
-  $('dDate').addEventListener('change', function () { if (!this.value) { useNow(); return; } selDay = this.value; custom = true; drawDT(); });
-  $('dTime').addEventListener('change', function () { if (!this.value) { useNow(); return; } var p = this.value.split(':'); selH = Number(p[0]); selM = Number(p[1]); custom = true; drawDT(); });
-  function useNow() { var d = new Date(); selDay = ymd(today0()); selH = d.getHours(); selM = d.getMinutes(); typed.value = ''; custom = false; drawDT(); }
+  $('dDate').addEventListener('change', function () { if (!this.value) { useNow(); return; } selDay = this.value; custom = true; agoSel = -1; drawDT(); });
+  $('dTime').addEventListener('change', function () { if (!this.value) { useNow(); return; } var p = this.value.split(':'); selH = Number(p[0]); selM = Number(p[1]); custom = true; agoSel = -1; drawDT(); });
+  function useNow() { var d = new Date(); selDay = ymd(today0()); selH = d.getHours(); selM = d.getMinutes(); typed.value = ''; custom = false; agoSel = 0; drawDT(); }
+  // 「5分前」「15分前」（12-01a）
+  function setAgo(n) { if (!n) { useNow(); return; } var d = new Date(Date.now() - n * 60000); selDay = ymd(d); selH = d.getHours(); selM = d.getMinutes(); custom = true; agoSel = n; drawDT(); }
+  document.querySelectorAll('#whenRow .wc').forEach(function (c) { c.addEventListener('click', function () { setAgo(Number(c.dataset.ago)); }); });
   // ホイール
   var ITEM = 44, wD = $('wD'), wH = $('wH'), wM = $('wM'), wDays = [];
   function fillCol(col, labels) {
@@ -789,21 +817,39 @@
     }, function () { setBusy(false); });
   }
   // 記録の中身は下からせり上がる画面に
-  var PTITLE = { 'ミルク': 'ミルクの量', '母乳': '母乳', '離乳食': '離乳食', 'うんち': 'うんちの様子（えらばなくてもOK）', '買った': '買ったもの', 'のこり': 'のこりの設定', '体重': '体重', '身長': '身長・頭囲', 'メモ': 'メモ' };
+  var PTITLE = { 'ミルク': 'ミルクの量', '母乳': '母乳', '離乳食': '離乳食', 'うんち': 'うんちの様子（えらばなくてもOK）', '買った': '買ったもの', 'のこり': 'のこりの設定', 'いつ': '時刻をえらぶ', '体重': '体重', '身長': '身長・頭囲', 'メモ': 'メモ' };
   function closePanels() {
     show('panelBg', false);
     document.querySelectorAll('.panel').forEach(function (p) { p.hidden = true; });
     document.querySelectorAll('#kinds button').forEach(function (b) { b.classList.remove('on'); });
   }
-  function openPanel(k) { closePanels(); $('p-' + k).hidden = false; setT('pTitle', PTITLE[k] || k); show('panelBg', true); }
-  $('pCancel').addEventListener('click', closePanels);
-  $('panelBg').addEventListener('click', function (e) { if (e.target === this) closePanels(); });
+  var panelAt = 0;
+  function openPanel(k) { closePanels(); $('p-' + k).hidden = false; setT('pTitle', PTITLE[k] || k); show('whenRow', k !== '買った' && k !== 'のこり'); show('panelBg', true); panelAt = Date.now(); }
+  // キャンセルしたら、えらんだ時刻は「今」に戻す（次の押すだけのボタンに、前の時刻が残らないように）
+  $('pCancel').addEventListener('click', function () { closePanels(); useNow(); });
+  $('panelBg').addEventListener('click', function (e) { if (e.target === this && Date.now() - panelAt > 500) { closePanels(); useNow(); } });
+  // 押すだけで記録するボタン（寝た・起きた・おしっこ・お風呂・両方）は、長押しで時刻をえらべる（12-01a）
+  var lpTimer = null, lpDone = false, lpKind = '', lpXY = null;
+  function instantItems(k) { return k === '両方' ? [{ kind: 'おしっこ' }, { kind: 'うんち' }] : [{ kind: k }]; }
+  function lpClear() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }
+  document.querySelectorAll('#kinds button').forEach(function (b) {
+    var k = b.dataset.k;
+    if ($('p-' + k)) return;
+    b.addEventListener('pointerdown', function (e) {
+      lpClear(); lpDone = false; lpXY = [e.clientX, e.clientY];
+      lpTimer = setTimeout(function () { lpTimer = null; if (busy) return; lpDone = true; lpKind = k; haptic(); openPanel('いつ'); setT('pTitle', k + 'の時刻'); }, 550);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { b.addEventListener(t, lpClear); });
+    b.addEventListener('pointermove', function (e) { if (lpXY && (Math.abs(e.clientX - lpXY[0]) > 12 || Math.abs(e.clientY - lpXY[1]) > 12)) lpClear(); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
+  $('whenGo').addEventListener('click', function () { if (lpKind) record(instantItems(lpKind)); });
   document.querySelectorAll('#kinds button').forEach(function (b) {
     b.addEventListener('click', function () {
       var k = b.dataset.k;
       if ($('p-' + k)) { openPanel(k); b.classList.add('on'); return; }
-      if (k === '両方') record([{ kind: 'おしっこ' }, { kind: 'うんち' }]);
-      else record([{ kind: k }]);
+      if (lpDone) { lpDone = false; return; } // 長押しで時刻の画面を開いたあとの、指をはなしたときの分
+      record(instantItems(k));
     });
   });
   document.querySelectorAll('[data-ml]').forEach(function (b) { b.addEventListener('click', function () { record([{ kind: 'ミルク', amount: Number(b.dataset.ml), unit: 'ml' }]); }); });
@@ -814,8 +860,8 @@
   $('foodGo').addEventListener('click', function () {
     var f = $('foodIn').value.trim().replace(/[、,，・\s]+/g, '+').replace(/^\+|\+$/g, '');
     var g = Number($('foodG').value);
-    record([{ kind: '離乳食', detail: f, amount: g > 0 ? g : '', unit: g > 0 ? 'g' : '' }]);
-    $('foodIn').value = ''; $('foodG').value = '';
+    record([{ kind: '離乳食', detail: f, amount: g > 0 ? g : '', unit: g > 0 ? 'g' : '', memo: $('foodMemo').value.trim() }]); // メモも入れられる（パパのメモ。12-01a）
+    $('foodIn').value = ''; $('foodG').value = ''; $('foodMemo').value = '';
   });
   $('kgGo').addEventListener('click', function () { var v = Number($('kgIn').value); if (v > 0) { $('kgIn').value = ''; record([{ kind: '体重', amount: v > 100 ? v / 1000 : v, unit: 'kg' }]); } });
   $('cmGo').addEventListener('click', function () {
@@ -851,6 +897,7 @@
     for (var k in TABS) { $(TABS[k][0]).classList.toggle('on', k === name); show(TABS[k][1], k === name); }
     setT('topName', TABS[name][2]);
     setT('topSub', name === 'rec' ? greet() : name === 'tl' ? '日ごとの記録' : name === 'gr' ? '‹ › でグラフ切り替え' : name === 'ai' ? 'お知らせ' : '区や都のサービス');
+    show('whoSeg', name === 'rec'); show('nowBtn', name === 'rec');
     window.scrollTo(0, 0);
     if (name === 'tl') { loadDay(); fitTl(); }
     if (name === 'gr') { if (gData) drawRhythm(); if (sData) drawStats(); loadGraph().then(loadStats); }
@@ -883,7 +930,7 @@
   var tlDay = today0(), tlCache = {};
   function loadDay() {
     if (!token) { show('tokenCard', true); return; }
-    setT('tlDate', dayLabel(tlDay));
+    setT('tlDate', dayLabel(tlDay) + ' ▾'); $('tlPick').max = ymd(today0()); $('tlPick').value = ymd(tlDay);
     $('tlNext').disabled = tlDay >= today0();
     var key = ymd(tlDay);
     if (tlCache[key]) drawDay(tlCache[key]); else { setT('tlSum', 'ちょっと待ってや…'); $('tlList').innerHTML = ''; }
@@ -914,6 +961,8 @@
   }
   window.addEventListener('resize', fitTl); window.addEventListener('orientationchange', function () { setTimeout(fitTl, 300); });
   $('tlPrev').addEventListener('click', function () { tlDay = addDays(tlDay, -1); loadDay(); });
+  // 日付を押すと、カレンダーからえらべる（パパのメモ。12-01a）
+  $('tlPick').addEventListener('change', function () { if (!this.value) return; var d = parseYmd(this.value); if (d > today0()) d = today0(); tlDay = d; loadDay(); });
   $('tlNext').addEventListener('click', function () { if (tlDay < today0()) { tlDay = addDays(tlDay, 1); loadDay(); } });
 
   // ===== ながれの［直す］（2026-11-13）：記録を押すと、日時・種類・量・詳細・メモを直す画面が出る =====
@@ -1432,14 +1481,21 @@
     var box = $('skBox'); box.innerHTML = '';
     show('skCard', !!(stData && stData.length));
     (stData || []).forEach(function (it) {
-      var w = document.createElement('div'), b = document.createElement('button'); b.className = 'sk' + (it.low ? ' low' : '');
-      [['sl', it.name + (it.low ? '・そろそろ買う' : '')], ['sv', it.daysLeft == null ? stNum(it) : 'あと ' + Math.floor(it.daysLeft) + '日'], ['sn2', it.daysLeft == null ? '' : stNum(it)]].forEach(function (p) {
-        var e = document.createElement('span'); e.className = p[0]; e.textContent = p[1]; b.appendChild(e);
-      });
+      var b = document.createElement('button'); b.className = 'sk' + (it.low ? ' low' : '');
+      var l1 = document.createElement('span'); l1.className = 'l1';
+      var sl = document.createElement('span'); sl.className = 'sl'; sl.textContent = it.name; l1.appendChild(sl);
+      var sv = document.createElement('span'); sv.className = 'sv';
+      if (it.daysLeft == null) sv.textContent = stNum(it);
+      else { sv.textContent = String(Math.floor(it.daysLeft)); var sm = document.createElement('small'); sm.textContent = '日'; sv.appendChild(sm); }
+      l1.appendChild(sv);
+      if (it.daysLeft != null) { var sn = document.createElement('span'); sn.className = 'sn2'; sn.textContent = stNum(it); l1.appendChild(sn); }
+      b.appendChild(l1);
+      // 細い棒：買うもの1つぶん（リストの1つ目）を満タンとして、どのくらい残っているか
+      var full = it.packs && it.packs[0] && it.packs[0].qty > 0 ? it.packs[0].qty : 0;
+      if (full) { var bar = document.createElement('span'), fi = document.createElement('i'); bar.className = 'bar'; fi.style.width = Math.max(3, Math.min(100, Math.round(Number(it.left) / full * 100))) + '%'; bar.appendChild(fi); b.appendChild(bar); }
+      b.setAttribute('aria-label', it.name + ' ' + (it.daysLeft == null ? '' : 'あと' + Math.floor(it.daysLeft) + '日 ') + stNum(it) + (it.low ? ' そろそろ買う' : ''));
       hap(b); b.addEventListener('click', function () { openBuy(it); });
-      w.appendChild(b);
-      if (it.low && it.url) { var a = document.createElement('a'); a.className = 'skShop'; a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'お店を開く ↗'; w.appendChild(a); }
-      box.appendChild(w);
+      box.appendChild(b);
     });
   }
   // 「買った」：リストからえらぶ（または数を入れる）→ 足す
@@ -1464,6 +1520,7 @@
       if ((it.packs || []).length === 1 && i === 0) { buyAmt = p.qty; buyLabel = p.label; b.classList.add('on'); }
     });
     openPanel('買った'); setT('pTitle', it.name + 'を買った'); buySet();
+    if (it.url) $('buyShop').href = it.url; show('buyShop', !!it.url); // お店のリンクは、つけとこではなくここに（12-01a）
   }
   $('buyIn').addEventListener('input', buySet);
   $('buyGo').addEventListener('click', function () {
