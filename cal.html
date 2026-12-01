@@ -295,7 +295,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-01b";
+var VERSION="2026-12-01c";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -433,7 +433,7 @@ function applyData(res){
   var out=[];raws=[];
   (res.items||[]).forEach(function(x){
     var cid=(x.kind==="rem"?"rem:":"cal:")+x.cal;
-    var base={title:x.title||"（無題）",cal:cid,kind:x.kind==="rem"?"rem":"ev",done:!!x.done,loc:x.loc||"",desc:x.desc||""};
+    var base={title:x.title||"（無題）",cal:cid,kind:x.kind==="rem"?"rem":"ev",done:!!x.done,loc:x.loc||"",desc:x.desc||"",src:x.src||""};
     if(x.allDay||!/T/.test(x.start||"")){
       var d=ymd(String(x.start).slice(0,10)),last=x.end?ymd(String(x.end).slice(0,10)):d,g=0;
       if(isNaN(d))return;
@@ -780,7 +780,7 @@ function openSheet(e){
   else t=e.allDay?w+" 終日":w+" "+hm(e.start)+(e.end?"〜"+hm(e.end):"");
   $("shw").textContent=t;
   var sc=$("shc");sc.textContent="";sc.style.setProperty("--c",c.color);
-  sc.appendChild(el("i"));sc.appendChild(el("span",null,c.label+(c.kind==="rem"?"（リマインダー）":"")+(c.share==="共有"?"・共有":"")));
+  sc.appendChild(el("i"));sc.appendChild(el("span",null,c.label+(c.kind==="rem"?"（リマインダー）":"")+(c.share==="共有"?"・共有":"")+(e.src==="TimeTree"?"・TimeTree から":"")));
   $("shl").textContent=e.loc||"";
   var desc=(e.desc||"").trim();
   $("shd").textContent=desc.length>320?desc.slice(0,320)+"…":desc;
