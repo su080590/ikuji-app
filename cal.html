@@ -212,6 +212,11 @@ footer span:last-child{text-align:right;flex:none}
 #tok p{font-size:13px;line-height:1.6;color:var(--muted);margin:4px 0}
 #tokin{width:100%;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;margin-top:8px}
 #tokmsg{color:var(--sun)}
+/* 小さなお知らせ（読み直した・新しい予定が入った）。月の表示でも時間表示でも、上に少しの間だけ出る */
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);max-width:88%;z-index:30;padding:8px 14px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
+#toast[hidden]{display:none}
+#reload.busy,#dvreload.busy{opacity:.45}
+#reload,#dvreload{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -235,7 +240,7 @@ footer span:last-child{text-align:right;flex:none}
   <section id="dayv" hidden aria-label="1日の時間表示">
     <div class="dvh">
       <button id="dvback">‹ 月の表示へ</button><span class="dvhint">左右にスワイプで前後の日<br>長押しで予定を追加</span>
-      <div><button id="dvprev" aria-label="前の日">‹</button><button id="dvnext" aria-label="次の日">›</button></div>
+      <div><button id="dvreload" aria-label="予定を読み直す">↻</button><button id="dvprev" aria-label="前の日">‹</button><button id="dvnext" aria-label="次の日">›</button></div>
     </div>
     <div class="dvweek" id="dvweek"></div>
     <div class="dvtitle"><small id="dvwk"></small><span id="dvdate"></span><em id="dvhol"></em></div>
@@ -270,6 +275,9 @@ footer span:last-child{text-align:right;flex:none}
       <div class="cfs"><input type="text" id="cfword" maxlength="20" autocomplete="off" autocapitalize="off" aria-label="合言葉"><button class="mv" id="cfwgo" style="width:64px">保存</button></div>
     </div>
     <p id="cfmsg"></p>
+    <h3>iPhone からの取り込み</h3>
+    <p class="cfm">iPhone の予定は、ショートカット「予定を送る」が送ります（決まった時刻・背面タップなど）。届くと、この画面は自分で読み直します。うまく届かないときは、下から手で動かせます（ショートカットのアプリに切り替わります）。↻ の長押しでも同じです。</p>
+    <a class="act sub" id="runsc" href="#">ショートカットを開いて取り込む</a>
     <button class="act sub" id="tokreset">合言葉を入れ直す</button>
     <p class="cfm" id="ver" style="margin-top:10px;text-align:right"></p>
   </div>
@@ -282,11 +290,8 @@ footer span:last-child{text-align:right;flex:none}
     <p id="shd"></p>
     <a class="act sub" id="shopen" href="#" hidden>カレンダー App でこの日を開く（直す・消す）</a>
     <p id="shnote" hidden style="font-size:11px">Apple のカレンダーは、最後に使った表示（日・週・月）のまま、この日に移ります。表示の形はこちらから選べません。</p>
-    <div id="sha" hidden>
-      <a class="act" id="runsc" href="#">iPhone の予定を今すぐ取り込む</a>
-      <button class="act sub" id="refetch">読み直すだけ</button>
-    </div>
   </div>
+  <div id="toast" hidden role="status" aria-live="polite"></div>
   <div id="tok" hidden>
     <h2>合言葉を入れてください</h2>
     <p>カレンダー用の合言葉（自分用の長い文字）を貼り付けます。この端末に保存され、次からは聞かれません。</p>
@@ -298,7 +303,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-02h";
+var VERSION="2026-12-02i";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -354,6 +359,7 @@ var token=get("cal_token")||"";
 var state={y:now.getFullYear(),m:now.getMonth(),focus:0,weeks:[],rows:[],dayKey:null,grid:get("wfc-grid")!=="0"};
 var hist=false,histBusy=false,histTried=false;
 var cals=[],events=[],raws=[],range={from:"",to:""},who="",syncAt="",loadedAt=0,loading=false,warn="";
+var rev="",say=""; /* rev＝GAS の「変わった印」。say＝次に読み終わったときに出すお知らせ */
 var hidden={};
 try{(JSON.parse(get("wfc-hidden3")||"[]")||[]).forEach(function(k){hidden[k]=1})}catch(e){hidden={}}
 var userColors={};
@@ -478,19 +484,56 @@ function load(){
   loading=true;showStatus();
   var asked=hist;
   api(asked?{api:"calGet",from:HIST_FROM}:{api:"calGet"}).then(function(res){
-    loading=false;
+    loading=false;busyMark();
     if(!res||!res.ok){
       warn=(res&&res.message)||"読み込めませんでした";
       if(/合言葉/.test(warn)){$("tokmsg").textContent=warn;$("tok").hidden=false}
+      if(say){say="";toast(warn)}
       showStatus();return;
     }
     warn="";loadedAt=Date.now();
+    if(res.rev)rev=String(res.rev);
     if(!asked)set("cal_cache",JSON.stringify(res)); /* 端末に覚えるのは、ふだんの期間の分だけ（過去の分は大きいので覚えない） */
     if(hist&&!asked)return; /* 読んでいる間に「過去も読む」に変わった。過去つきの読み込みにまかせる */
     applyData(res);renderCals();redraw();showStatus();
+    if(say){toast(say);say=""}
   }).catch(function(err){
-    loading=false;warn="読み込めませんでした（電波を確認してください）"+(events.length?"。前回の内容を表示中":"");showStatus();
+    loading=false;busyMark();warn="読み込めませんでした（電波を確認してください）"+(events.length?"。前回の内容を表示中":"");showStatus();
+    if(say){say="";toast("読み込めませんでした（電波を確認してください）")}
   });
+}
+/* ---- 小さなお知らせ ---- */
+var toastT=null;
+function toast(msg,ms){var t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},ms||2600)}
+function busyMark(){$("reload").classList.toggle("busy",loading);$("dvreload").classList.toggle("busy",loading)}
+/* ---- ↻：読み直すだけ（iPhone からの取り込みは、背面タップや決まった時刻のショートカットにまかせる。2026-12-02i） ---- */
+function reloadNow(){
+  if(DEMO){load();toast("読み直しました");return}
+  if(loading)return;
+  histTried=false;say="読み直しました";load();busyMark();startFast();
+}
+/* ---- 新しい取り込みに気づいて、自分で読み直す（2026-12-02i）
+   画面が見えている間、GAS の calSync（軽い。印だけ返す）をときどき呼ぶ。印が変わっていたら読み直す。
+   見えるようになってから・さわってから3分は5秒おき、そのあとは30秒おき。かくれている間は呼ばない ---- */
+var pollT=null,fastUntil=0,want=false;
+function startFast(ms){fastUntil=Math.max(fastUntil,Date.now()+(ms||180000));plan(2500)}
+function plan(ms){
+  clearTimeout(pollT);
+  if(DEMO||!token||document.hidden)return;
+  pollT=setTimeout(checkSync,ms!=null?ms:(Date.now()<fastUntil?5000:30000));
+}
+function checkSync(){
+  if(DEMO||!token||document.hidden)return;
+  if(want){
+    /* 予定の枠を指で動かしている間は、描き直さない（指の動きが切れるため）。終わってから読む */
+    if(!nlp&&!ndg&&!loading&&!histBusy){want=false;say="新しい予定を読み込みました";load();busyMark();plan();return}
+    plan(1500);return;
+  }
+  if(loading||histBusy||!rev){plan();return}
+  api({api:"calSync"}).then(function(res){
+    if(res&&res.ok&&res.rev&&String(res.rev)!==rev){want=true;plan(0);return}
+    plan();
+  }).catch(function(){plan()});
 }
 
 /* 過去の予定をまとめて読む（1回だけ。そのあとの読み直しも、過去つきで読む） */
@@ -752,32 +795,23 @@ $("ver").textContent="画面の版 "+VERSION;
 $("cfx").addEventListener("click",function(){$("cfg").hidden=true});
 $("tokreset").addEventListener("click",function(){$("cfg").hidden=true;$("tokin").value="";$("tokmsg").textContent="";$("tok").hidden=false});
 
-/* ---- 取り込み（↻）：ショートカットを呼ぶ。戻ってきたら自動で読み直す ---- */
-function openSync(){
-  $("cfg").hidden=true;
-  $("sht").textContent="予定の取り込み";
-  $("shw").textContent="iPhone のカレンダーとリマインダーは、ショートカット「"+SHORTCUT+"」が送ります。ふだんは決まった時刻に自動で送られます。";
-  $("shc").textContent=syncAt?"最後の取り込み: "+syncAt:"";
-  $("shl").textContent="「今すぐ取り込む」を押すとショートカットに切り替わります。終わったら左上の ◀ で戻ってください。戻ると自動で読み直します。";
-  $("shd").textContent="";
-  $("shopen").hidden=true;$("shnote").hidden=true;
-  $("sha").hidden=false;$sheet.hidden=false;
-}
+/* ---- 手で取り込む（設定の中。ショートカットのアプリに切り替わる。もどったら、すぐ様子を見に行く） ---- */
 $("runsc").href="shortcuts://run-shortcut?name="+encodeURIComponent(SHORTCUT);
-$("runsc").addEventListener("click",function(){loadedAt=0});
-$("refetch").addEventListener("click",function(){closeSheet();histTried=false;load()});
+$("runsc").addEventListener("click",function(){$("cfg").hidden=true});
 document.addEventListener("visibilitychange",function(){
-  if(document.hidden)return;
+  if(document.hidden){clearTimeout(pollT);return}
   var n=new Date();
   if(key(n)!==todayKey){now=n;todayKey=key(n);buildMonth(true)}
-  if(Date.now()-loadedAt>60000){closeSheet();load()}
+  if(Date.now()-loadedAt>600000){load();busyMark()} /* 10分より前に読んだきりなら、印を見ずに読み直す */
+  startFast();
 });
+/* さわっている間は、こまめに見に行く（背面タップで取り込んだ直後に、早く気づけるように） */
+document.addEventListener("touchstart",function(){if(Date.now()>fastUntil-120000)startFast()},{passive:true});
 
 /* ---- 予定の詳細 ---- */
 function dayLabel(k){var d=ymd(k);return (d.getMonth()+1)+"月"+d.getDate()+"日（"+WDJ.charAt(d.getDay())+"）"}
 function openSheet(e){
   var c=calOf(e.cal);
-  $("sha").hidden=true;
   var so=$("shopen");so.hidden=e.kind==="rem"||!!e.src; /* iPhone のカレンダーに無い予定（TimeTree・手入力）には出さない */
   $("shnote").hidden=so.hidden;
   if(!so.hidden){var dd=ymd(e.day);so.href="calshow:"+Math.round((Date.UTC(dd.getFullYear(),dd.getMonth(),dd.getDate(),(e.start&&!e.allDay?e.start.getHours():9)-9,0)-Date.UTC(2001,0,1))/1000)}
@@ -978,8 +1012,8 @@ function clearNew(){if(!nsel)return;nsel=null;$("nttl").value="";$("nall").check
   /* 追加からもどったら、枠を片づけて、取り込みをすすめる（取り込むまで、この画面には出ない） */
   document.addEventListener("visibilitychange",function(){
     if(document.hidden||!nwait)return;
-    nwait=false;clearNew();openSync();
-    $("shw").textContent="カレンダーに追加した予定は、取り込むとこの画面に出ます。追加をやめたときは、× で閉じてください。";
+    nwait=false;clearNew();
+    toast("追加した予定は、取り込むとこの画面に出ます（背面タップなど）",5000);startFast(300000);
   });
 })();
 
@@ -1068,7 +1102,17 @@ $weeks.addEventListener("touchend",function(ev){
 },{passive:true});
 $weeks.addEventListener("touchcancel",function(){vs=null},{passive:true});
 $("today").addEventListener("click",function(){state.y=now.getFullYear();state.m=now.getMonth();closeSheet();buildMonth(false)});
-$("reload").addEventListener("click",openSync);
+/* ↻：押す＝読み直すだけ。長押し（0.65秒）＝ショートカットのアプリを開いて、手で取り込む（かくしボタン。背面タップなどが使えないとき用） */
+["reload","dvreload"].forEach(function(id){
+  var b=$(id),t=null,held=false;
+  b.addEventListener("pointerdown",function(){
+    held=false;clearTimeout(t);
+    t=setTimeout(function(){held=true;toast("ショートカットを開いて取り込みます");startFast(300000);location.href=$("runsc").href},650);
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(function(e){b.addEventListener(e,function(){clearTimeout(t)})});
+  b.addEventListener("click",function(){if(held){held=false;return}reloadNow()});
+  b.addEventListener("contextmenu",function(ev){ev.preventDefault()});
+});
 var rz;window.addEventListener("resize",function(){clearTimeout(rz);rz=setTimeout(function(){layout(true)},120)});
 
 /* ---- 検索：打つたびにしぼる。同じ予定（毎日の予定など）は1行にまとめ、押すと日付が開く ---- */
@@ -1227,7 +1271,7 @@ buildMonth(false);
 if(!DEMO){
   try{var c0=JSON.parse(get("cal_cache")||"null");if(c0&&c0.ok&&token){applyData(c0);renderCals();redraw()}}catch(e){}
 }
-load();
+load();busyMark();startFast();
 var q0=/[?&]q=([^&]+)/.exec(location.search);
 if(q0)openSearch(decodeURIComponent(q0[1]));
 })();
