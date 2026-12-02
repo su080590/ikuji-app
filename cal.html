@@ -230,7 +230,7 @@ footer span:last-child{text-align:right;flex:none}
   </header>
   <div class="wdrow"><span class="railhd">週</span><div class="wds"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div></div>
   <main id="weeks"></main>
-  <footer><span id="status"></span><span>上下にスワイプ＝前後の週／左右＝前後の月<br>日付をタップ＝時間表示</span></footer>
+  <footer><span id="status"></span><span>上下にスワイプ＝前後の週／左右＝前後の月<br>日をダブルタップ＝時間表示</span></footer>
 
   <section id="dayv" hidden aria-label="1日の時間表示">
     <div class="dvh">
@@ -298,7 +298,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-02g";
+var VERSION="2026-12-02h";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -518,6 +518,8 @@ function buildMonth(keepFocus){
     state.focus=0;
     state.weeks.forEach(function(w,i){if(todayKey>=key(w)&&todayKey<=key(addDays(w,6)))state.focus=i});
   }
+  /* 週が6つの月から5つの月へ動いたとき、選んだ週の番号がはみ出さないようにする（はみ出すと画面が止まり、次のスワイプで「NaN年NaN月」になっていた。2026-12-02h） */
+  state.focus=Math.max(0,Math.min(state.weeks.length-1,state.focus));
   $weeks.textContent="";
   state.rows=state.weeks.map(function(w,i){
     var row=el("div","wk");row.dataset.i=i;
@@ -1001,9 +1003,16 @@ $weeks.addEventListener("pointermove",function(ev){
 function endDrag(ev){if(drag&&ev.pointerId===drag.id)drag=null}
 $weeks.addEventListener("pointerup",endDrag);
 $weeks.addEventListener("pointercancel",endDrag);
+/* 日の列をダブルタップ（0.4秒の間に同じ日を2回）＝その日の時間表示へ。どの週でも、予定の上でも効く（2026-12-02h）。
+   1回目のタップは今までどおり（週を広げる・予定の詳細・日付の数字なら時間表示） */
+var lastTap={k:"",t:0};
 $weeks.addEventListener("click",function(ev){
   var row=ev.target.closest(".wk");
   if(!row||ev.target.closest(".rail"))return;
+  var dayEl=ev.target.closest(".day"),dk=dayEl?dayEl.dataset.k:"",tt=Date.now();
+  var dbl=!!dk&&lastTap.k===dk&&tt-lastTap.t<400;
+  lastTap=dbl?{k:"",t:0}:{k:dk,t:tt};
+  if(dbl){openDay(dk);return}
   var i=+row.dataset.i;
   if(i!==state.focus){setFocus(i);return}
   var c=ev.target.closest(".chip,.wb");
@@ -1026,6 +1035,7 @@ function shiftMonth(n){
 function stepWeek(d){
   var t=state.focus+d;
   if(t>=0&&t<state.rows.length){setFocus(t);return}
+  if(!state.weeks[state.focus]){state.y=now.getFullYear();state.m=now.getMonth();buildMonth(false);return} /* 念のため：週が見つからなければ、今月にもどす */
   var s0=addDays(state.weeks[state.focus],7*d),ref=d>0?s0:addDays(s0,6),k=key(s0);
   state.y=ref.getFullYear();state.m=ref.getMonth();closeSheet();buildMonth(true);
   state.focus=d>0?0:state.rows.length-1;
