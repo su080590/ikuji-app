@@ -216,6 +216,13 @@ footer span:last-child{text-align:right;flex:none}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);max-width:88%;z-index:30;padding:8px 14px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
 #toast[hidden]{display:none}
 #reload.busy,#dvreload.busy{opacity:.45}
+/* 仮の予定・候補（2026-12-03j）：ななめのしま模様＋点線の枠＋小さい「仮」。リマインダー（白地に枠・○）や本番（ぬりつぶし）と見分ける */
+.chip.kari,.wb.kari,.blk.kari{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 24%,var(--surface)) 0,color-mix(in srgb,var(--c) 24%,var(--surface)) 4px,var(--surface) 4px,var(--surface) 8px);color:color-mix(in srgb,var(--c) 72%,var(--ink));box-shadow:none;outline:1px dashed color-mix(in srgb,var(--c) 75%,transparent);outline-offset:-1px}
+.chip.kari .tt::before,.blk.kari b::before,.sr.kari .srt::before{content:"仮";display:inline-block;font-size:.82em;line-height:1.25;font-weight:600;border:1px solid currentColor;border-radius:3px;padding:0 2px;margin-right:3px;vertical-align:1px}
+.wb.kari.strip{padding:0;border-radius:2px}
+.dot.kari{background:transparent;box-shadow:none;outline:1px dashed var(--c);outline-offset:-1px}
+.sr.kari::before{background:repeating-linear-gradient(135deg,var(--c) 0,var(--c) 3px,transparent 3px,transparent 6px)}
+#shk .act{margin-top:8px}
 #reload,#dvreload{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 </style>
 </head>
@@ -274,6 +281,12 @@ footer span:last-child{text-align:right;flex:none}
       <p class="cfm" id="cfwd"></p>
       <div class="cfs"><input type="text" id="cfword" maxlength="20" autocomplete="off" autocapitalize="off" aria-label="合言葉"><button class="mv" id="cfwgo" style="width:64px">保存</button></div>
     </div>
+    <div id="cfk" hidden>
+      <h3>仮の予定と候補</h3>
+      <p class="cfm">タイトルにこの言葉がある予定は「仮」として、しま模様で出ます（言葉は、画面では消えます）。iPhone のカレンダーでタイトルからこの言葉を消すと、本番の予定になります。夫婦で同じ言葉を使います。空にして保存すると、使いません。</p>
+      <div class="cfs"><input type="text" id="cfkari" maxlength="10" autocomplete="off" autocapitalize="off" aria-label="仮の予定の合言葉"><button class="mv" id="cfkgo" style="width:64px">保存</button></div>
+      <button class="act sub" id="cfkback" type="button">「行かない」でかくした候補を、全部もどす</button>
+    </div>
     <p id="cfmsg"></p>
     <h3>iPhone からの取り込み</h3>
     <p class="cfm">iPhone の予定は、ショートカット「予定を送る」が送ります（決まった時刻・背面タップなど）。届くと、この画面は自分で読み直します。うまく届かないときは、下から手で動かせます（ショートカットのアプリに切り替わります）。↻ の長押しでも同じです。</p>
@@ -289,6 +302,12 @@ footer span:last-child{text-align:right;flex:none}
     <p id="shl"></p>
     <p id="shd"></p>
     <a class="act sub" id="shopen" href="#" hidden>カレンダー App でこの日を開く（直す・消す）</a>
+    <p id="shkari" hidden style="font-size:12px"></p>
+    <div id="shk" hidden>
+      <a class="act" id="kgo" href="#">行く（カレンダーに追加）</a>
+      <button class="act sub" id="kno" type="button">行かない（かくす）</button>
+      <a class="act sub" id="kurl" href="#" target="_blank" rel="noopener" hidden>施設のページを見る</a>
+    </div>
     <p id="shnote" hidden style="font-size:11px">Apple のカレンダーは、最後に使った表示（日・週・月）のまま、この日に移ります。表示の形はこちらから選べません。</p>
   </div>
   <div id="toast" hidden role="status" aria-live="polite"></div>
@@ -303,12 +322,12 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-02i";
+var VERSION="2026-12-03j";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
 var PALETTE=["#0f766e","#b45309","#7c3aed","#2563eb","#be185d","#4d7c0f","#0e7490","#9a3412"];
-var DEFCOL={"家族":"#34c759","妻":"#af52de","自分用":"#32ade6","夫の予定":"#007aff","MUST":"#ff3b30","創業準備":"#ff9500","SiriがAppで検出":"#e0a800"};
+var DEFCOL={"候補":"#8e8e93","家族":"#34c759","妻":"#af52de","自分用":"#32ade6","夫の予定":"#007aff","MUST":"#ff3b30","創業準備":"#ff9500","SiriがAppで検出":"#e0a800"};
 var WDJ="日月火水木金土";
 var pad=function(n){return String(n).padStart(2,"0")};
 var key=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
@@ -359,6 +378,7 @@ var token=get("cal_token")||"";
 var state={y:now.getFullYear(),m:now.getMonth(),focus:0,weeks:[],rows:[],dayKey:null,grid:get("wfc-grid")!=="0"};
 var hist=false,histBusy=false,histTried=false;
 var cals=[],events=[],raws=[],range={from:"",to:""},who="",syncAt="",loadedAt=0,loading=false,warn="";
+var kariWord="未定"; /* 仮の予定の合言葉（GAS から届く。夫婦で1つ） */
 var rev="",say=""; /* rev＝GAS の「変わった印」。say＝次に読み終わったときに出すお知らせ */
 var hidden={};
 try{(JSON.parse(get("wfc-hidden3")||"[]")||[]).forEach(function(k){hidden[k]=1})}catch(e){hidden={}}
@@ -409,7 +429,7 @@ function showStatus(){
   }
   $status.textContent=t.join("／");$status.className=warn?"warn":"";
 }
-function rank(e){return e.allDay?(e.kind==="rem"?1:0):2}
+function rank(e){return (e.allDay?(e.kind==="rem"?1:0):2)+(e.kari?10:0)} /* 仮・候補は、本番の予定のあとにならべる（せまい所では、本番が先に見えるように） */
 function byDay(){
   var map={};
   events.forEach(function(e){
@@ -431,6 +451,8 @@ function byDay(){
 function dtOf(s){var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s||"");return m?new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]):null}
 function applyData(res){
   who=res.who||"";range={from:res.from||"",to:res.to||""};
+  if(typeof res.kari==="string")kariWord=res.kari;
+  var kre=kariWord?new RegExp("[\\s\u3000]*[（(\\[【「]?"+kariWord.replace(/[.*+?^$()|[\]{}\\]/g,"\\$&")+"[）)\\]】」]?[\\s\u3000]*","g"):null;
   var mine=res.sync&&(who==="ママ"?res.sync.mama:res.sync.papa)||"",other=res.sync&&(who==="ママ"?res.sync.papa:res.sync.mama)||"";
   var short=function(s){var m=/^\d{4}-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(s);return m?(+m[1])+"/"+(+m[2])+" "+(+m[3])+":"+m[4]:""};
   syncAt=short(mine)+(other?"（相手 "+short(other)+"）":"");
@@ -442,7 +464,9 @@ function applyData(res){
   var out=[];raws=[];
   (res.items||[]).forEach(function(x){
     var cid=(x.kind==="rem"?"rem:":"cal:")+x.cal;
-    var base={title:x.title||"（無題）",cal:cid,kind:x.kind==="rem"?"rem":"ev",done:!!x.done,loc:x.loc||"",desc:x.desc||"",src:x.src||""};
+    var base={title:x.title||"（無題）",cal:cid,kind:x.kind==="rem"?"rem":"ev",done:!!x.done,loc:x.loc||"",desc:x.desc||"",src:x.src||"",kari:!!x.kari,id:x.id||"",url:typeof x.url==="string"&&/^https:\/\//.test(x.url)?x.url:""};
+    /* タイトルに合言葉がある予定は「仮」。合言葉は、見せるときに消す（iPhone のタイトルから消せば、次の取り込みで本番になる） */
+    if(!base.kari&&kre&&base.kind==="ev"&&base.title.indexOf(kariWord)>=0){base.kari=true;base.title=base.title.replace(kre," ").trim()||"（無題）"}
     if(x.allDay||!/T/.test(x.start||"")){
       var d=ymd(String(x.start).slice(0,10)),last=x.end?ymd(String(x.end).slice(0,10)):d,g=0;
       if(isNaN(d))return;
@@ -455,12 +479,22 @@ function applyData(res){
       var e2=Object.assign({},base);e2.allDay=false;e2.start=s;e2.end=base.kind==="rem"?null:dtOf(x.end);e2.day=key(s);out.push(e2);raws.push(Object.assign({last:e2.day},e2));
     }
   });
-  events=out;
+  /* 候補は、同じ日・同じ開始・同じタイトルの本番の予定があれば出さない（「行く」で iPhone に足したあと、2つならばないように） */
+  var real={},kkey=function(e){return e.day+"|"+(e.allDay||!e.start?"all":hm(e.start))+"|"+norm(e.title)};
+  out.forEach(function(e){if(!e.kari&&e.kind==="ev")real[kkey(e)]=1});
+  var keepK=function(e){return !(e.src==="候補"&&real[kkey(e)])};
+  events=out.filter(keepK);raws=raws.filter(keepK);
 }
+/* 予定のファイルを作るページ（add.html）のアドレス。ホーム画面アプリのときは、本物の Safari で開く */
+function addUrl(t,st,en){
+  var u=new URL("add.html",location.href);u.search="?t="+encodeURIComponent(t)+"&s="+st+"&e="+en;u.hash="";
+  return (STANDALONE?"x-safari-":"")+u.href;
+}
+function stamp8(d,withTime){var s=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());return withTime?s+"T"+pad(d.getHours())+pad(d.getMinutes()):s}
 function demoData(){
   var d=function(n){return key(addDays(now,n))};
-  return {ok:true,who:"パパ",from:d(-30),to:d(90),sync:{papa:d(0)+" 07:10",mama:""},
-    cals:[{name:"家族",label:"家族",kind:"cal",share:"共有"},{name:"妻",label:"妻",kind:"cal",share:"共有"},{name:"x@example.com",label:"自分用",kind:"cal",share:"個人"},{name:"MUST",label:"MUST",kind:"rem",share:"個人"}],
+  return {ok:true,who:"パパ",from:d(-30),to:d(90),sync:{papa:d(0)+" 07:10",mama:""},kari:"未定",
+    cals:[{name:"候補",label:"候補",kind:"cal",share:"共有"},{name:"家族",label:"家族",kind:"cal",share:"共有"},{name:"妻",label:"妻",kind:"cal",share:"共有"},{name:"x@example.com",label:"自分用",kind:"cal",share:"個人"},{name:"MUST",label:"MUST",kind:"rem",share:"個人"}],
     items:[
       {cal:"家族",kind:"ev",title:"食事",start:d(0)+"T13:00",end:d(0)+"T16:00",allDay:false,done:false,loc:"銀座",desc:""},
       {cal:"x@example.com",kind:"ev",title:"簿記3級",start:d(0)+"T14:00",end:d(0)+"T14:45",allDay:false,done:false,loc:"",desc:""},
@@ -469,7 +503,13 @@ function demoData(){
       {cal:"x@example.com",kind:"ev",title:"旅行",start:d(2),end:d(3),allDay:true,done:false,loc:"",desc:""},
       {cal:"MUST",kind:"rem",title:"提出",start:d(1),end:"",allDay:true,done:false,loc:"",desc:""},
       {cal:"MUST",kind:"rem",title:"電話",start:d(0)+"T15:30",end:"",allDay:false,done:true,loc:"",desc:""},
-      {cal:"家族",kind:"ev",title:"一時保育",start:d(-3)+"T10:00",end:d(-3)+"T16:00",allDay:false,done:false,loc:"向丘",desc:""}
+      {cal:"家族",kind:"ev",title:"一時保育",start:d(-3)+"T10:00",end:d(-3)+"T16:00",allDay:false,done:false,loc:"向丘",desc:""},
+      {cal:"家族",kind:"ev",title:"未定 友だちとランチ",start:d(1)+"T12:00",end:d(1)+"T13:30",allDay:false,done:false,loc:"",desc:""},
+      {id:"k000000000001",cal:"候補",kind:"ev",title:"あかちゃんタイム",start:d(1)+"T11:00",end:d(1)+"T11:50",allDay:false,done:false,loc:"汐見児童館",desc:"対象：0歳児と保護者\n申込：不要",src:"候補",kari:true,url:"https://www.city.bunkyo.lg.jp/b050/p007663.html"},
+      {id:"k000000000002",cal:"候補",kind:"ev",title:"クリスマスコンサート",start:d(0)+"T10:45",end:d(0)+"T11:15",allDay:false,done:false,loc:"子育てひろば汐見",desc:"",src:"候補",kari:true,url:""},
+      {id:"k000000000003",cal:"候補",kind:"ev",title:"ぷちタイム",start:d(0)+"T13:30",end:d(0)+"T13:50",allDay:false,done:false,loc:"汐見児童館",desc:"",src:"候補",kari:true,url:""},
+      {id:"k000000000004",cal:"候補",kind:"ev",title:"食事",start:d(0)+"T13:00",end:"",allDay:false,done:false,loc:"同じ名前・同じ開始 → 出ない",desc:"",src:"候補",kari:true,url:""},
+      {id:"k000000000005",cal:"候補",kind:"ev",title:"おはなし会",start:d(2),end:d(2),allDay:true,done:false,loc:"根津図書館",desc:"",src:"候補",kari:true,url:""}
     ].concat([1,2,3,4,5,6,7,8].map(function(n){return {cal:"x@example.com",kind:"ev",title:"簿記3級",start:d(n)+"T14:00",end:d(n)+"T14:45",allDay:false,done:false,loc:"",desc:""}}))
      .concat([-8,-1,6,13].map(function(n){return {cal:"x@example.com",kind:"ev",title:"週次の見直し（簿記の進み具合）",start:d(n)+"T21:00",end:d(n)+"T21:15",allDay:false,done:false,loc:"",desc:""}}))};
 }
@@ -586,7 +626,7 @@ function buildMonth(keepFocus){
 }
 
 function chip(e,tap){
-  var c=el(tap?"button":"div","chip"+(e.kind==="rem"?" rem":e.allDay?" all":"")+(e.done?" done":""));
+  var c=el(tap?"button":"div","chip"+(e.kind==="rem"?" rem":e.allDay?" all":"")+(e.done?" done":"")+(e.kari?" kari":""));
   if(tap){c.type="button";c._ev=e}
   c.style.setProperty("--c",calOf(e.cal).color);
   c.style.setProperty("--on",onColor(calOf(e.cal).color));
@@ -599,7 +639,7 @@ function fillGrid(row,map,room){
   var days=row.querySelectorAll(".day"),per=[],maxTop=0,h0=9,h1=18,i;
   for(i=0;i<days.length;i++){
     var p=splitDay(map[days[i].dataset.k]||[],days[i].dataset.k);
-    if(p.timed.length){h0=Math.min(h0,p.lo);h1=Math.max(h1,p.hi)}
+    if(p.timed.length||p.kari.length){h0=Math.min(h0,p.lo);h1=Math.max(h1,p.hi)}
     maxTop=Math.max(maxTop,p.top.length);per.push(p);
   }
   var hours=h1-h0,px=Math.max(14,Math.min(34,(room-HEAD-maxTop*18-12)/hours));
@@ -617,6 +657,14 @@ function fillGrid(row,map,room){
       b.style.height=Math.max((it.e-it.s)/60*px-1,11)+"px";
       b.style.left=left+"%";b.style.width="calc("+width+"% - 1px)";
       b.style.zIndex=String(1+it.col);
+      tg.appendChild(b);
+    });
+    /* 仮・候補は、広げた週では右はしの細いしまの帯（本番の予定の幅をせばめない。くわしくは時間表示で） */
+    q.kari.forEach(function(it){
+      var e=it.ev,b=el("button","wb kari strip");
+      b.type="button";b._ev=e;b.setAttribute("aria-label","仮："+e.title);b.style.setProperty("--c",calOf(e.cal).color);
+      b.style.top=((it.s-h0*60)/60*px+1)+"px";b.style.height=Math.max((it.e-it.s)/60*px-1,9)+"px";
+      b.style.right=(Math.min(it.col,2)*8)+"px";b.style.width="7px";b.style.zIndex="4"; /* 5 以上にすると、時間表示（z-index 5）の上にすけて出る */
       tg.appendChild(b);
     });
     box.appendChild(tb);box.appendChild(tg);
@@ -638,7 +686,7 @@ function fillRow(row,mode,cap,map,room){
     if(mode==="compact"){
       if(evs.length){
         var dots=el("div","dots");
-        evs.slice(0,10).forEach(function(e){var o=el("span","dot"+(e.kind==="rem"?" rem":""));o.style.setProperty("--c",calOf(e.cal).color);dots.appendChild(o)});
+        evs.slice(0,10).forEach(function(e){var o=el("span","dot"+(e.kind==="rem"?" rem":"")+(e.kari?" kari":""));o.style.setProperty("--c",calOf(e.cal).color);dots.appendChild(o)});
         box.appendChild(dots);
       }
     }else if(mode==="focus"){
@@ -781,6 +829,8 @@ function openCfg(){
 }
 /* タイトルの合言葉で共有：個人のカレンダーの予定でも、タイトルにこの言葉があれば共有になる（判定は取り込みのとき GAS がする） */
 function showWord(res){
+  $("cfk").hidden=typeof res.kari!=="string";
+  if(typeof res.kari==="string")$("cfkari").value=res.kari;
   if(typeof res.word!=="string"){$("cfw").hidden=true;return}
   $("cfw").hidden=false;$("cfword").value=res.word;
   $("cfwd").textContent="個人のカレンダーの予定でも、タイトルにこの言葉を入れると共有になり、相手の画面にも「"+(res.dest||"")+"」の予定として出ます。画面では、この言葉はタイトルから消えます。場所とメモも相手に見えます。空にして保存すると、使いません。";
@@ -790,6 +840,20 @@ $("cfwgo").addEventListener("click",function(){
   api({api:"calConfigSet",word:$("cfword").value.trim()}).then(function(res){
     cfMsg((res&&res.message)||"保存できませんでした");
   }).catch(function(){cfMsg("保存できませんでした（電波を確認してください）")});
+});
+$("cfkgo").addEventListener("click",function(){
+  cfMsg("保存中…");
+  api({api:"calConfigSet",kari:$("cfkari").value.trim()}).then(function(res){
+    cfMsg((res&&res.message)||"保存できませんでした");
+    if(res&&res.ok){say="";load()}
+  }).catch(function(){cfMsg("保存できませんでした（電波を確認してください）")});
+});
+$("cfkback").addEventListener("click",function(){
+  cfMsg("もどしています…");
+  api({api:"calMark",all:true}).then(function(res){
+    cfMsg((res&&res.message)||"もどせませんでした");
+    if(res&&res.ok){say="";load()}
+  }).catch(function(){cfMsg("もどせませんでした（電波を確認してください）")});
 });
 $("ver").textContent="画面の版 "+VERSION;
 $("cfx").addEventListener("click",function(){$("cfg").hidden=true});
@@ -814,6 +878,16 @@ function openSheet(e){
   var c=calOf(e.cal);
   var so=$("shopen");so.hidden=e.kind==="rem"||!!e.src; /* iPhone のカレンダーに無い予定（TimeTree・手入力）には出さない */
   $("shnote").hidden=so.hidden;
+  var koho=e.src==="候補",sk=$("shkari");
+  sk.hidden=!e.kari;
+  sk.textContent=!e.kari?"":koho?"施設の行事の候補です。iPhone のカレンダーには、まだ入っていません。行くと決めたら「行く」で足せます。":"仮の予定です。iPhone のカレンダーでタイトルから「"+kariWord+"」を消すと、本番の予定になります。";
+  $("shk").hidden=!koho;
+  if(koho){
+    var kd=ymd(e.day),ks=e.allDay||!e.start?stamp8(kd):stamp8(e.start,true),ke=e.allDay||!e.start?stamp8(kd):stamp8(e.end||new Date(e.start.getTime()+36e5),true);
+    $("kgo").href=addUrl(e.title,ks,ke);
+    $("kno").onclick=function(){hideKoho(e)};
+    $("kurl").hidden=!e.url;if(e.url)$("kurl").href=e.url;
+  }
   if(!so.hidden){var dd=ymd(e.day);so.href="calshow:"+Math.round((Date.UTC(dd.getFullYear(),dd.getMonth(),dd.getDate(),(e.start&&!e.allDay?e.start.getHours():9)-9,0)-Date.UTC(2001,0,1))/1000)}
   $("sht").textContent=e.title;
   var w=dayLabel(e.day),t;
@@ -821,13 +895,28 @@ function openSheet(e){
   else t=e.allDay?w+" 終日":w+" "+hm(e.start)+(e.end?"〜"+hm(e.end):"");
   $("shw").textContent=t;
   var sc=$("shc");sc.textContent="";sc.style.setProperty("--c",c.color);
-  sc.appendChild(el("i"));sc.appendChild(el("span",null,c.label+(c.kind==="rem"?"（リマインダー）":"")+(c.share==="共有"?"・共有":"")+(e.src==="TimeTree"?"・TimeTree から":e.src?"・"+e.src:"")));
+  sc.appendChild(el("i"));sc.appendChild(el("span",null,c.label+(c.kind==="rem"?"（リマインダー）":"")+(c.share==="共有"?"・共有":"")+(e.src==="TimeTree"?"・TimeTree から":e.src&&e.src!=="候補"?"・"+e.src:"")));
   $("shl").textContent=e.loc||"";
   var desc=(e.desc||"").trim();
   $("shd").textContent=desc.length>320?desc.slice(0,320)+"…":desc;
   $sheet.hidden=false;
 }
 function closeSheet(){$sheet.hidden=true}
+/* 候補を「行かない」でかくす（夫婦で共有。もどすのは、設定の「全部もどす」） */
+function hideKoho(e){
+  var drop=function(){
+    events=events.filter(function(x){return x.id!==e.id});raws=raws.filter(function(x){return x.id!==e.id});
+    closeSheet();redraw();if(!$("srch").hidden)renderSearch();
+    toast("候補をかくしました（もどすときは、設定から）",3500);
+  };
+  if(DEMO){drop();return}
+  $("kno").disabled=true;
+  api({api:"calMark",id:e.id,mark:"行かない"}).then(function(res){
+    $("kno").disabled=false;
+    if(res&&res.ok)drop();else toast((res&&res.message)||"かくせませんでした");
+  }).catch(function(){$("kno").disabled=false;toast("かくせませんでした（電波を確認してください）")});
+}
+$("kgo").addEventListener("click",function(){nwait=true;closeSheet()});
 $("shx").addEventListener("click",closeSheet);
 
 /* ---- 1日の時間軸: 時間が重なる予定は少しずらして重ねる ---- */
@@ -845,16 +934,17 @@ function packDay(items){
   return items;
 }
 function splitDay(evs,k){
-  var top=[],timed=[],lo=24,hi=0;
+  var top=[],timed=[],kari=[],lo=24,hi=0;
   evs.forEach(function(e){
     if(e.allDay||!e.start){top.push(e);return}
     var s=e.start.getHours()*60+e.start.getMinutes();
     var en=e.end?(key(e.end)!==k?1440:e.end.getHours()*60+e.end.getMinutes()):s+30;
     if(en-s<25)en=s+25;
     lo=Math.min(lo,Math.floor(s/60));hi=Math.max(hi,Math.min(24,Math.ceil(en/60)));
-    timed.push({ev:e,s:s,e:en});
+    (e.kari?kari:timed).push({ev:e,s:s,e:en});
   });
-  return {top:top,timed:packDay(timed),lo:lo,hi:hi};
+  /* 本番の予定と、仮・候補は、べつべつにならべる（仮が、本番の予定の場所を取らないように） */
+  return {top:top,timed:packDay(timed),kari:packDay(kari),lo:lo,hi:hi};
 }
 function renderDay(){
   var map=byDay(),k=state.dayKey;
@@ -877,12 +967,14 @@ function renderDay(){
   $("dvhol").textContent=holName(k);
   p.top.forEach(function(e){t.appendChild(chip(e,true))});
   col.textContent="";col.style.height=total+"px";col.style.setProperty("--hh",HH+"px");
-  p.timed.forEach(function(it){
+  /* 仮・候補がある日は、左の64%を本番、右の34%を仮に分ける。無い日は、今までどおり全部の幅 */
+  var RW=p.kari.length?64:100;
+  p.timed.concat(p.kari).forEach(function(it){
     var e=it.ev;
-    var b=el("button","blk"+(e.kind==="rem"?" rem":"")+(e.done?" done":""));
+    var b=el("button","blk"+(e.kind==="rem"?" rem":"")+(e.done?" done":"")+(e.kari?" kari":""));
     b.type="button";b._ev=e;
     b.style.setProperty("--c",calOf(e.cal).color);
-    var left=it.col/it.n*100,width=it.n===1?100:Math.min(100-left,100/it.n*1.7);
+    var left=e.kari?66+it.col/it.n*34:it.col/it.n*RW,width=e.kari?34/it.n:(it.n===1?RW:Math.min(RW-left,RW/it.n*1.7));
     b.style.top=((it.s-h0*60)/60*HH+1)+"px";
     b.style.height=Math.max((it.e-it.s)/60*HH-2,16)+"px";
     b.style.left="calc("+left+"% + 2px)";b.style.width="calc("+width+"% - 4px)";
@@ -966,8 +1058,7 @@ function drawNew0(){
   var d=nsel.k.replace(/-/g,""),t=$("nttl").value.trim();
   var st=all?d:d+"T"+pad(Math.floor(nsel.s/60))+pad(nsel.s%60),en=all?d:(nsel.e>=1440?d+"T2359":d+"T"+pad(Math.floor(nsel.e/60))+pad(nsel.e%60));
   /* 予定のファイルは add.html（同じ GitHub Pages）が作る。前は GAS の ?ics=1 だったが、Safari に Google のアカウントが2つ以上あると開けなかった（2026-12-02g） */
-  var u=new URL("add.html",location.href);u.search="?t="+encodeURIComponent(t)+"&s="+st+"&e="+en;u.hash="";
-  $("nadd").href=(STANDALONE?"x-safari-":"")+u.href;
+  $("nadd").href=addUrl(t,st,en);
 }
 function clearNew(){if(!nsel)return;nsel=null;$("nttl").value="";$("nall").checked=false;drawNew()}
 (function(){
@@ -1150,7 +1241,7 @@ function pattern(list){
   return daily?"毎日":weekly?"毎週"+WDJ.charAt(w0)+"曜":list.length+"回";
 }
 function row(e,words,opt){
-  var c=calOf(e.cal),b=el("button","sr"+(e.kind==="rem"?" rem":"")+(e.done?" done":"")+(opt.old?" old":""));
+  var c=calOf(e.cal),b=el("button","sr"+(e.kind==="rem"?" rem":"")+(e.done?" done":"")+(opt.old?" old":"")+(e.kari?" kari":""));
   b.type="button";b.style.setProperty("--c",c.color);
   var m=el("span","srm"),d=el("span","srd");
   if(opt.group){d.appendChild(el("b",null,opt.group));d.appendChild(document.createTextNode("　"+timeOf(e)+"　"+opt.next))}
