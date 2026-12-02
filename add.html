@@ -35,13 +35,13 @@ p.note{font-size:13px;line-height:1.7;color:var(--muted);margin:14px 2px 0}
     <h1>日時が読めませんでした</h1>
     <p id="when2">カレンダーの画面にもどって、もう一度ためしてください。</p>
   </div>
-  <p class="note">追加の画面が出ないときは、上のボタンを押してください。<br>追加したら、左上の「◀ カレンダー」でもどってください。<br>このページは、どこにも送りません。</p>
+  <p class="note">追加の画面が出ないときは、上のボタンを押してください。<br>追加したら、左上の「◀ カレンダー」でもどってください。このページは、自分で閉じます。<br>このページは、どこにも送りません。</p>
   <p class="note" id="ver"></p>
 </main>
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-01d";
+var VERSION="2026-12-02e";
 var WDJ="日月火水木金土";
 function pad(n){return String(n).padStart(2,"0")}
 /* 予定のファイルの中身を作る。日時が読めなければ ''（cal.gs の ics_ と同じ決まり） */
@@ -88,6 +88,18 @@ $("ok").hidden=false;
 /* 開いたらすぐ、自分でボタンを押す（2026-12-01 夫の実機で、押さなくても Apple の追加画面が出た）。
    iPhone が止めたら何も起きないので、そのときは手で押す。?auto=0 なら自動で押さない。
    同じタブで読み直されたときに、また出ないよう、1つのリンクにつき1回だけ */
+/* 追加が終わってカレンダーのアプリにもどると、このタブが Safari に残って、たまっていく。自分で閉じてみる（2026-12-02e）。
+   Safari は、開いたばかりで「戻る」の無いタブなら、ページが自分を閉じるのをゆるす見込み。だめなら何も起きない。
+   閉じるのは、ボタンが押された（自動もふくむ）あとで、(1) 4秒より後に画面がかくれたとき（＝ほかのアプリへ移った）、
+   (2) かくれたあとで、また見えたとき（＝追加の画面が閉じた、または次に Safari を開いた）。?close=0 なら閉じない */
+var clickedAt=0,wasHidden=false;
+$("go").addEventListener("click",function(){clickedAt=Date.now()});
+function bye(){if(q.get("close")==="0")return;try{window.close()}catch(err){}}
+document.addEventListener("visibilitychange",function(){
+  if(!clickedAt)return;
+  if(document.hidden){wasHidden=true;if(Date.now()-clickedAt>4000)bye()}
+  else if(wasHidden)bye();
+});
 var seen=false,sk="add-auto"+location.search;
 try{seen=sessionStorage.getItem(sk)==="1";sessionStorage.setItem(sk,"1")}catch(err){}
 if(q.get("auto")!=="0"&&!seen)setTimeout(function(){try{$("go").click()}catch(err){}},300);
