@@ -298,7 +298,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-01f";
+var VERSION="2026-12-02g";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -903,8 +903,8 @@ $dayv.addEventListener("click",function(ev){
 
 
 /* ---- 予定の登録: 時間表示の空いている所を長押し（0.4秒）→1時間の枠。枠を引くと動く。下のつまみで長さ。
-   「カレンダーに追加」は、予定のファイルを本物の Safari で開く（ホーム画面アプリの中では開けないため）。
-   Apple の「カレンダーに追加」の画面が出るので、そこでカレンダーをえらんで追加する。直す・消すは カレンダー App で ---- */
+   「カレンダーに追加」は、add.html を本物の Safari で開く（ホーム画面アプリの中では、予定のファイルを開けないため）。
+   そこのボタンで Apple の「カレンダーに追加」の画面が出るので、カレンダーをえらんで追加する。直す・消すは カレンダー App で ---- */
 var NSNAP=15,dvH0=0,nsel=null,nbusy=false,nwait=false,nlp=null,ndg=null;
 var STANDALONE=(navigator.standalone===true)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
 var nblk=(function(){var b=el("div");b.id="nblk";b.appendChild(el("span",null,""));var g=el("span");g.id="ngrip";g.setAttribute("aria-label","長さを変える");b.appendChild(g);return b})();
@@ -929,8 +929,9 @@ function drawNew0(){
   }
   var d=nsel.k.replace(/-/g,""),t=$("nttl").value.trim();
   var st=all?d:d+"T"+pad(Math.floor(nsel.s/60))+pad(nsel.s%60),en=all?d:(nsel.e>=1440?d+"T2359":d+"T"+pad(Math.floor(nsel.e/60))+pad(nsel.e%60));
-  var u=API_URL+"?ics=1&t="+encodeURIComponent(t)+"&s="+st+"&e="+en;
-  $("nadd").href=(STANDALONE?"x-safari-":"")+u;
+  /* 予定のファイルは add.html（同じ GitHub Pages）が作る。前は GAS の ?ics=1 だったが、Safari に Google のアカウントが2つ以上あると開けなかった（2026-12-02g） */
+  var u=new URL("add.html",location.href);u.search="?t="+encodeURIComponent(t)+"&s="+st+"&e="+en;u.hash="";
+  $("nadd").href=(STANDALONE?"x-safari-":"")+u.href;
 }
 function clearNew(){if(!nsel)return;nsel=null;$("nttl").value="";$("nall").checked=false;drawNew()}
 (function(){
