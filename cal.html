@@ -148,6 +148,9 @@ footer span:last-child{text-align:right;flex:none}
 .nr b{flex:1;font-size:15px;color:var(--accent)}
 .nr label{display:flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap}
 .nr input[type=checkbox]{width:20px;height:20px}
+#nendr[hidden]{display:none}
+#nendr input{flex:1;min-width:0;height:36px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px}
+#ndays{font-size:13px;color:var(--muted);white-space:nowrap}
 .nr input[type=text]{flex:1;min-width:0;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;font-size:16px}
 .nr button{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font-size:13px}
 .nr a{flex:none;height:38px;line-height:38px;padding:0 14px;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;text-decoration:none}
@@ -246,13 +249,14 @@ footer span:last-child{text-align:right;flex:none}
 
   <section id="dayv" hidden aria-label="1日の時間表示">
     <div class="dvh">
-      <button id="dvback">‹ 月の表示へ</button><span class="dvhint">左右にスワイプで前後の日<br>長押しで予定を追加</span>
-      <div><button id="dvreload" aria-label="予定を読み直す">↻</button><button id="dvprev" aria-label="前の日">‹</button><button id="dvnext" aria-label="次の日">›</button></div>
+      <button id="dvback">‹ 月の表示へ</button><span class="dvhint">日付を左右にスワイプ＝前後の週<br>下を左右にスワイプ＝前後の日</span>
+      <div><button id="dvreload" aria-label="予定を読み直す">↻</button></div>
     </div>
     <div class="dvweek" id="dvweek"></div>
     <div class="dvtitle"><small id="dvwk"></small><span id="dvdate"></span><em id="dvhol"></em></div>
     <div id="nbar" hidden>
       <div class="nr"><b id="ntime"></b><label><input type="checkbox" id="nall">終日</label><button id="ncancel" type="button">やめる</button></div>
+      <div class="nr" id="nendr" hidden><label for="nend">いつまで</label><input type="date" id="nend" aria-label="終わりの日"><span id="ndays"></span></div>
       <div class="nr"><input type="text" id="nttl" maxlength="80" placeholder="タイトル" aria-label="タイトル" autocomplete="off"><a id="nadd" href="#">カレンダーに追加</a></div>
     </div>
     <div class="dvtop"><span class="dval">終日</span><div class="dvt" id="dvt0"></div></div>
@@ -322,7 +326,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-03j";
+var VERSION="2026-12-03k";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1014,15 +1018,21 @@ function goDay(k,dir){
 }
 function shiftDay(n){goDay(key(addDays(ymd(state.dayKey),n)),n)}
 $("dvback").addEventListener("click",closeDay);
-$("dvprev").addEventListener("click",function(){shiftDay(-1)});
-$("dvnext").addEventListener("click",function(){shiftDay(1)});
+/* 左右のスワイプ：上の日付のならび（と日付の見出し）＝前後の週、その下＝前後の日（iPhone のカレンダーと同じ。2026-12-03k）。
+   右上の ‹ › はやめた。キーボードの ← → でも前後の日 */
+document.addEventListener("keydown",function(ev){
+  if($dayv.hidden||/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)||ev.metaKey||ev.ctrlKey||ev.altKey)return;
+  if(!$("srch").hidden)return;
+  if(ev.key==="ArrowLeft"){ev.preventDefault();shiftDay(ev.shiftKey?-7:-1)}
+  else if(ev.key==="ArrowRight"){ev.preventDefault();shiftDay(ev.shiftKey?7:1)}
+});
 var sw=null;
-$dayv.addEventListener("touchstart",function(ev){var t=ev.touches[0];sw=ev.touches.length===1?{x:t.clientX,y:t.clientY}:null},{passive:true});
+$dayv.addEventListener("touchstart",function(ev){var t=ev.touches[0];sw=ev.touches.length===1?{x:t.clientX,y:t.clientY,wk:!!ev.target.closest("#dvweek,.dvtitle")}:null},{passive:true});
 $dayv.addEventListener("touchend",function(ev){
   if(!sw)return;
-  var t=ev.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;sw=null;
+  var t=ev.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y,step=sw.wk?7:1;sw=null;
   if(nbusy||ev.target.closest("#nblk,#nbar")){nbusy=false;return}
-  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)shiftDay(dx<0?1:-1);
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)shiftDay(dx<0?step:-step);
 },{passive:true});
 $dayv.addEventListener("click",function(ev){
   var c=ev.target.closest(".blk,.chip");
@@ -1048,7 +1058,15 @@ function drawNew0(){
   var bar=$("nbar"),b=nblk; /* 枠は作り直さない（引いている途中で消すと、指の動きが届かなくなる） */
   if(!nsel||nsel.k!==state.dayKey){bar.hidden=true;if(b.parentNode)b.remove();return}
   var all=$("nall").checked;bar.hidden=false;
-  $("ntime").textContent=all?"終日":nhm(nsel.s)+"〜"+nhm(nsel.e)+"（"+(nsel.e-nsel.s)+"分）";
+  /* 終日のときは「いつまで」をえらべる（何日かにまたがる予定。旅行など。2026-12-03k）。はじめは同じ日 */
+  var ne=$("nend"),endK=nsel.k,nd=1;$("nendr").hidden=!all;
+  if(all){
+    ne.min=nsel.k;if(!/^\d{4}-\d{2}-\d{2}$/.test(ne.value)||ne.value<nsel.k)ne.value=nsel.k;
+    endK=ne.value;nd=Math.round((ymd(endK)-ymd(nsel.k))/864e5)+1;
+    if(!(nd>=1&&nd<=366)){endK=nsel.k;nd=1;ne.value=nsel.k}
+    var de=ymd(endK);$("ndays").textContent=nd>1?nd+"日間":"";
+  }
+  $("ntime").textContent=all?(nd>1?"終日　"+(+nsel.k.slice(5,7))+"/"+(+nsel.k.slice(8))+"〜"+(de.getMonth()+1)+"/"+de.getDate():"終日"):nhm(nsel.s)+"〜"+nhm(nsel.e)+"（"+(nsel.e-nsel.s)+"分）";
   if(all){if(b.parentNode)b.remove()}
   else{
     b.style.top=((nsel.s-dvH0*60)/60*HH)+"px";b.style.height=Math.max((nsel.e-nsel.s)/60*HH,22)+"px";
@@ -1056,11 +1074,11 @@ function drawNew0(){
     if(b.parentNode!==$("dvc0"))$("dvc0").appendChild(b);
   }
   var d=nsel.k.replace(/-/g,""),t=$("nttl").value.trim();
-  var st=all?d:d+"T"+pad(Math.floor(nsel.s/60))+pad(nsel.s%60),en=all?d:(nsel.e>=1440?d+"T2359":d+"T"+pad(Math.floor(nsel.e/60))+pad(nsel.e%60));
+  var st=all?d:d+"T"+pad(Math.floor(nsel.s/60))+pad(nsel.s%60),en=all?endK.replace(/-/g,""):(nsel.e>=1440?d+"T2359":d+"T"+pad(Math.floor(nsel.e/60))+pad(nsel.e%60));
   /* 予定のファイルは add.html（同じ GitHub Pages）が作る。前は GAS の ?ics=1 だったが、Safari に Google のアカウントが2つ以上あると開けなかった（2026-12-02g） */
   $("nadd").href=addUrl(t,st,en);
 }
-function clearNew(){if(!nsel)return;nsel=null;$("nttl").value="";$("nall").checked=false;drawNew()}
+function clearNew(){if(!nsel)return;nsel=null;$("nttl").value="";$("nall").checked=false;$("nend").value="";drawNew()}
 (function(){
   var col=$("dvc0");
   function tOf(ev){for(var i=0;i<ev.changedTouches.length;i++)if(nlp&&ev.changedTouches[i].identifier===nlp.id)return ev.changedTouches[i];return null}
@@ -1098,6 +1116,20 @@ function clearNew(){if(!nsel)return;nsel=null;$("nttl").value="";$("nall").check
   $dayv.addEventListener("contextmenu",function(ev){if(ev.target.tagName!=="INPUT")ev.preventDefault()});
   $("ncancel").addEventListener("click",clearNew);
   $("nall").addEventListener("change",drawNew);
+  $("nend").addEventListener("change",drawNew);$("nend").addEventListener("input",drawNew);
+  /* 「終日」の段を長押し（0.4秒）→ 終日の予定を足す（2026-12-03k）。予定の上では効かない */
+  var top=$("dvt0").parentNode,tlp=null;
+  top.addEventListener("touchstart",function(ev){
+    if(ev.touches.length!==1||ev.target.closest(".chip")){return}
+    var t=ev.touches[0];
+    tlp={x:t.clientX,y:t.clientY,timer:setTimeout(function(){
+      if(!tlp)return;tlp=null;nbusy=true;$("nall").checked=true;$("nend").value="";nsel={k:state.dayKey,s:540,e:600};drawNew();
+      try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}
+    },400)};
+  },{passive:true});
+  top.addEventListener("touchmove",function(ev){var t=ev.touches[0];if(tlp&&(Math.abs(t.clientX-tlp.x)>8||Math.abs(t.clientY-tlp.y)>8)){clearTimeout(tlp.timer);tlp=null}},{passive:true});
+  var tEnd=function(){if(tlp){clearTimeout(tlp.timer);tlp=null}};
+  top.addEventListener("touchend",tEnd);top.addEventListener("touchcancel",tEnd);
   $("nttl").addEventListener("input",drawNew);
   $("nadd").addEventListener("click",function(){nwait=true});
   /* 追加からもどったら、枠を片づけて、取り込みをすすめる（取り込むまで、この画面には出ない） */
