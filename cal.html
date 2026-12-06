@@ -32,14 +32,15 @@ body{position:fixed;inset:0;width:100%;background:var(--bg);color:var(--ink);fon
 button,input,select{font:inherit;color:inherit}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #app{position:relative;height:100%;display:flex;flex-direction:column;max-width:720px;margin:0 auto;overflow:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-header{padding:10px 12px 6px;display:flex;flex-direction:column;gap:8px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:10px 12px 6px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
-.nav{display:flex;gap:6px}
-.nav button,.nav a{height:34px;min-width:34px;padding:0 10px;border:1px solid var(--line);background:var(--surface);border-radius:17px;font-size:14px;line-height:32px;text-decoration:none;color:inherit;text-align:center}
+.nav{display:flex;gap:8px}
+.nav button,.nav a{flex:1;height:42px;min-width:42px;padding:0 10px;border:1px solid var(--line);background:var(--surface);border-radius:21px;font-size:15px;line-height:40px;text-decoration:none;color:inherit;text-align:center}
 #cals{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 2px}
 #cals::-webkit-scrollbar{display:none}
-.cal{display:flex;align-items:center;gap:5px;flex:none;height:28px;padding:0 10px 0 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-size:12px;white-space:nowrap}
+.cal{display:flex;align-items:center;gap:5px;flex:none;height:34px;padding:0 12px 0 10px;border-radius:17px;border:1px solid var(--line);background:var(--surface);font-size:13px;white-space:nowrap;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.cal.solo{border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .cal i{width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
 .cal.rem i{border-radius:50%;background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
 .cal[aria-pressed="false"]{color:var(--muted);background:transparent;text-decoration:line-through}
@@ -94,18 +95,20 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 .dot{width:5px;height:5px;border-radius:50%;background:var(--c)}
 .dot.rem{background:transparent;box-shadow:inset 0 0 0 1px var(--c)}
 .wk.past .chip,.wk.past .dot{opacity:.6}
-footer{display:flex;justify-content:space-between;gap:10px;padding:6px 12px 8px;font-size:11px;line-height:1.4;color:var(--muted)}
-footer span:last-child{text-align:right;flex:none}
+/* ボタンは画面の下にまとめる（片手で、親指がとどくように。2026-12-06m）。上には、年月と取り込みの時刻だけ */
+#bar{display:flex;flex-direction:column;gap:8px;padding:8px 12px 8px;border-top:1px solid var(--line);background:var(--bg)}
+#status{font-size:11px;line-height:1.35;color:var(--muted);text-align:right;max-width:64%;padding-bottom:2px}
 #status.warn{color:var(--sun)}
 
 /* 1日の時間軸 */
 #dayv{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:5;padding-top:env(safe-area-inset-top)}
 #dayv[hidden]{display:none}
-.dvh{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 8px}
-.dvh button{height:34px;min-width:34px;padding:0 12px;border:1px solid var(--line);background:var(--surface);border-radius:17px;font-size:14px}
-.dvh div{display:flex;gap:6px}
-.dvhint{font-size:11px;color:var(--muted)}
-.dvweek{display:grid;grid-template-columns:repeat(7,1fr);padding:0 8px 6px}
+.dvh{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.dvh button{height:42px;min-width:42px;padding:0 14px;border:1px solid var(--line);background:var(--surface);border-radius:21px;font-size:15px}
+#dvback{flex:1;text-align:left}
+
+
+.dvweek{display:grid;grid-template-columns:repeat(7,1fr);padding:10px 8px 6px}
 .dvweek button{border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
 .dvweek b{width:36px;height:36px;line-height:36px;border-radius:50%;font-size:18px;font-weight:500;color:var(--ink)}
 .dvweek .sun b,.dvweek .hol b{color:var(--sun)} .dvweek .sat b{color:var(--sat)}
@@ -237,26 +240,21 @@ footer span:last-child{text-align:right;flex:none}
 <body>
 <div id="app">
   <header>
-    <div class="top">
-      <h1 id="ttl"></h1>
-      <div class="nav">
-        <a id="home" href="./index.html" aria-label="育児記録にもどる">育児</a>
-        <button id="find" aria-label="予定をさがす">検索</button>
-        <button id="today">今日</button>
-        <button id="reload" aria-label="予定を読み直す">↻</button>
-      </div>
-    </div>
-    <div id="cals" aria-label="表示するカレンダー"></div>
+    <div class="top"><h1 id="ttl"></h1><span id="status"></span></div>
   </header>
   <div class="wdrow"><span class="railhd">週</span><div class="wds"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div></div>
   <main id="weeks"></main>
-  <footer><span id="status"></span><span>上下にスワイプ＝前後の週／左右＝前後の月<br>日をダブルタップ＝時間表示</span></footer>
+  <footer id="bar">
+    <div id="cals" aria-label="表示するカレンダー"></div>
+    <div class="nav">
+      <a id="home" href="./index.html" aria-label="育児記録にもどる">育児</a>
+      <button id="find" aria-label="予定をさがす">検索</button>
+      <button id="today">今日</button>
+      <button id="reload" aria-label="予定を読み直す">↻</button>
+    </div>
+  </footer>
 
   <section id="dayv" hidden aria-label="1日の時間表示">
-    <div class="dvh">
-      <button id="dvback">‹ 月の表示へ</button><span class="dvhint">日付を左右にスワイプ＝前後の週<br>下を左右にスワイプ＝前後の日</span>
-      <div><button id="dvreload" aria-label="予定を読み直す">↻</button></div>
-    </div>
     <div class="dvweek" id="dvweek"></div>
     <div class="dvtitle"><small id="dvwk"></small><span id="dvdate"></span><em id="dvhol"></em></div>
     <div id="nbar" hidden>
@@ -266,6 +264,11 @@ footer span:last-child{text-align:right;flex:none}
     </div>
     <div class="dvtop"><span class="dval">終日</span><div class="dvt" id="dvt0"></div></div>
     <div class="dvscroll" id="dvscroll"><div class="dvgrid" id="dvgrid"><div class="dvhrs" id="dvhrs"></div><div class="dvcol" id="dvc0"></div></div></div>
+    <div class="dvh">
+      <button id="dvback">‹ 月の表示へ</button>
+      <button id="dvtoday">今日</button>
+      <button id="dvreload" aria-label="予定を読み直す">↻</button>
+    </div>
   </section>
 
   <section id="srch" hidden aria-label="予定をさがす">
@@ -280,6 +283,7 @@ footer span:last-child{text-align:right;flex:none}
   <div id="cfg" hidden>
     <button class="xbtn" id="cfx" aria-label="閉じる">×</button>
     <h2>カレンダーの設定</h2>
+    <p class="cfm">月の表示：上下にスワイプ＝前後の週／左右＝前後の月／日をダブルタップ＝時間表示。<br>時間表示：上の日付を左右にスワイプ＝前後の週／下を左右にスワイプ＝前後の日／長押し＝予定を足す。<br>下のカレンダーのボタン：押す＝出す・かくす／長押し＝そのカレンダーだけ。</p>
     <h3>色とならび（この端末だけ）</h3>
     <div id="cfl"></div>
     <h3>取り込むカレンダー（iPhone から届いたもの）</h3>
@@ -332,7 +336,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-06l";
+var VERSION="2026-12-06m";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -391,6 +395,13 @@ var cals=[],events=[],raws=[],range={from:"",to:""},who="",syncAt="",loadedAt=0,
 var kariWord="未定"; /* 仮の予定の合言葉（GAS から届く。夫婦で1つ） */
 var rev="",say=""; /* rev＝GAS の「変わった印」。say＝次に読み終わったときに出すお知らせ */
 var hidden={};
+/* しぼりこみ（2026-12-06m）：solo が "shared" なら夫婦で共有のカレンダーだけ、カレンダーの id ならそれだけを出す。出す・かくすの設定（hidden）は変えないので、やめれば元の表示にもどる */
+var solo=null,soloAt=0;
+function shownCal(id){
+  if(solo==="shared"){var c=calOf(id);return c.share==="共有"&&c.kind!=="rem"}
+  if(solo)return id===solo;
+  return !hidden[id];
+}
 try{(JSON.parse(get("wfc-hidden3")||"[]")||[]).forEach(function(k){hidden[k]=1})}catch(e){hidden={}}
 var userColors={};
 try{(JSON.parse(get("wfc-colors3")||"[]")||[]).forEach(function(o){if(o&&o.id&&/^#[0-9a-f]{6}$/i.test(o.c))userColors[o.id]=o.c})}catch(e){userColors={}}
@@ -443,7 +454,7 @@ function rank(e){return (e.allDay?(e.kind==="rem"?1:0):2)+(e.kari?10:0)} /* 仮�
 function byDay(){
   var map={};
   events.forEach(function(e){
-    if(hidden[e.cal])return;
+    if(!shownCal(e.cal))return;
     (map[e.day]=map[e.day]||[]).push(e);
   });
   Object.keys(map).forEach(function(k){
@@ -524,7 +535,7 @@ function demoData(){
      .concat([-8,-1,6,13].map(function(n){return {cal:"x@example.com",kind:"ev",title:"週次の見直し（簿記の進み具合）",start:d(n)+"T21:00",end:d(n)+"T21:15",allDay:false,done:false,loc:"",desc:""}}))};
 }
 function api(body){
-  body.token=token;
+  body.token=token;body.v=VERSION; /* 版を伝える。伝えてこない・古い画面には、GAS が「開き直してください」のお知らせだけを返す（版10。古い版のまま動くと、候補がふつうの予定に見えたため） */
   return fetch(API_URL,{method:"POST",body:JSON.stringify(body),redirect:"follow"}).then(function(r){return r.json()});
 }
 function load(){
@@ -766,12 +777,32 @@ function renderCals(){
   mb.setAttribute("aria-label","広げた週の表示を切り替え。今は"+(state.grid?"時間軸":"リスト"));
   mb.addEventListener("click",function(){state.grid=!state.grid;savePrefs();renderCals();layout(true)});
   $cals.appendChild(mb);
+  if(solo&&solo!=="shared"&&!cals.some(function(c){return c.id===solo}))solo=null;
+  var sb=el("button","cal mode"+(solo==="shared"?" solo":""),"共有だけ");sb.type="button";
+  sb.setAttribute("aria-pressed",solo==="shared"?"true":"false");
+  sb.setAttribute("aria-label","夫婦で共有しているカレンダーだけを出す。もう一度押すと元にもどる");
+  sb.addEventListener("click",function(){solo=solo==="shared"?null:"shared";renderCals();redraw()});
+  $cals.appendChild(sb);
   cals.forEach(function(c){
-    var b=el("button","cal"+(c.kind==="rem"?" rem":""));b.type="button";
+    var b=el("button","cal"+(c.kind==="rem"?" rem":"")+(solo===c.id?" solo":""));b.type="button";
     b.style.setProperty("--c",c.color);
-    b.setAttribute("aria-pressed",hidden[c.id]?"false":"true");
+    b.setAttribute("aria-pressed",shownCal(c.id)?"true":"false");
     b.appendChild(el("i"));b.appendChild(el("span",null,c.label));
+    /* 長押し（0.5秒）＝そのカレンダーだけ。もう一度長押し、またはどれかのボタンを押すと、元の表示にもどる */
+    var lp=null,stop=function(){if(lp){clearTimeout(lp.t);lp=null}};
+    b.addEventListener("pointerdown",function(ev){
+      stop();lp={x:ev.clientX,y:ev.clientY,t:setTimeout(function(){
+        lp=null;soloAt=Date.now();solo=solo===c.id?null:c.id;
+        toast(solo?"「"+c.label+"」だけを出しています（どれかを押すと、もどります）":"元の表示にもどしました",3000);
+        renderCals();redraw();
+      },500)};
+    });
+    b.addEventListener("pointermove",function(ev){if(lp&&(Math.abs(ev.clientX-lp.x)>8||Math.abs(ev.clientY-lp.y)>8))stop()});
+    ["pointerup","pointercancel","pointerleave"].forEach(function(n){b.addEventListener(n,stop)});
+    b.addEventListener("contextmenu",function(ev){ev.preventDefault()});
     b.addEventListener("click",function(){
+      if(Date.now()-soloAt<700)return; /* 長押しのすぐあとの押しは数えない */
+      if(solo){solo=null;toast("元の表示にもどしました");renderCals();redraw();return}
       if(hidden[c.id])delete hidden[c.id];else hidden[c.id]=1;
       savePrefs();renderCals();redraw();
     });
@@ -1054,6 +1085,7 @@ function goDay(k,dir){
 }
 function shiftDay(n){goDay(key(addDays(ymd(state.dayKey),n)),n)}
 $("dvback").addEventListener("click",closeDay);
+$("dvtoday").addEventListener("click",function(){if(state.dayKey!==todayKey)goDay(todayKey,0);var n=new Date();$("dvscroll").scrollTop=Math.max(0,(n.getHours()-1)*HH-8)});
 /* 左右のスワイプ：上の日付のならび（と日付の見出し）＝前後の週、その下＝前後の日（iPhone のカレンダーと同じ。2026-12-03k）。
    右上の ‹ › はやめた。キーボードの ← → でも前後の日 */
 document.addEventListener("keydown",function(ev){
