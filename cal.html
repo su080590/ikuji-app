@@ -219,13 +219,18 @@ footer span:last-child{text-align:right;flex:none}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);max-width:88%;z-index:30;padding:8px 14px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
 #toast[hidden]{display:none}
 #reload.busy,#dvreload.busy{opacity:.45}
-/* 仮の予定・候補（2026-12-03j）：ななめのしま模様＋点線の枠＋小さい「仮」。リマインダー（白地に枠・○）や本番（ぬりつぶし）と見分ける */
-.chip.kari,.wb.kari,.blk.kari{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 24%,var(--surface)) 0,color-mix(in srgb,var(--c) 24%,var(--surface)) 4px,var(--surface) 4px,var(--surface) 8px);color:color-mix(in srgb,var(--c) 72%,var(--ink));box-shadow:none;outline:1px dashed color-mix(in srgb,var(--c) 75%,transparent);outline-offset:-1px}
-.chip.kari .tt::before,.blk.kari b::before,.sr.kari .srt::before{content:"仮";display:inline-block;font-size:.82em;line-height:1.25;font-weight:600;border:1px solid currentColor;border-radius:3px;padding:0 2px;margin-right:3px;vertical-align:1px}
-.wb.kari.strip{padding:0;border-radius:2px}
+/* 仮の予定・候補：Apple のカレンダーの「仮」と同じ感じ（うすい灰色のななめのしま＋左にカレンダーの色の線＋灰色の字。2026-12-06l）。前は、色つきのしま＋点線の枠＋「仮」の印だった（2026-12-03j） */
+.chip.kari,.wb.kari,.blk.kari{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 17%,var(--surface)) 0,color-mix(in srgb,var(--muted) 17%,var(--surface)) 5px,color-mix(in srgb,var(--muted) 7%,var(--surface)) 5px,color-mix(in srgb,var(--muted) 7%,var(--surface)) 10px);color:var(--muted);box-shadow:inset 3px 0 0 var(--c),0 0 0 1px var(--surface);outline:0}
+.chip.kari{box-shadow:inset 2.5px 0 0 var(--c);padding-left:5px}
+.sr.kari .srt::before{content:"仮";display:inline-block;font-size:.82em;line-height:1.25;font-weight:600;border:1px solid currentColor;border-radius:3px;padding:0 2px;margin-right:3px;vertical-align:1px}
+.wb.kari.strip{padding:0;border-radius:2px;pointer-events:none;box-shadow:inset 2px 0 0 var(--c)} /* 細い帯は押せない（下の予定を押したつもりで、帯の候補が開いていた）。帯の近くを押すと「近くの予定」に出る */
 .dot.kari{background:transparent;box-shadow:none;outline:1px dashed var(--c);outline-offset:-1px}
 .sr.kari::before{background:repeating-linear-gradient(135deg,var(--c) 0,var(--c) 3px,transparent 3px,transparent 6px)}
 #shk .act{margin-top:8px}
+#shnear{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+#shnear p{font-size:12px;margin:0 0 6px}
+#shnear button{display:block;width:100%;text-align:left;margin:0 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px;line-height:1.35;box-shadow:inset 3px 0 0 var(--c)}
+#shnear button small{display:block;font-size:12px;color:var(--muted)}
 #reload,#dvreload{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 </style>
 </head>
@@ -312,6 +317,7 @@ footer span:last-child{text-align:right;flex:none}
       <button class="act sub" id="kno" type="button">行かない（かくす）</button>
       <a class="act sub" id="kurl" href="#" target="_blank" rel="noopener" hidden>施設のページを見る</a>
     </div>
+    <div id="shnear" hidden></div>
     <p id="shnote" hidden style="font-size:11px">Apple のカレンダーは、最後に使った表示（日・週・月）のまま、この日に移ります。表示の形はこちらから選べません。</p>
   </div>
   <div id="toast" hidden role="status" aria-live="polite"></div>
@@ -326,7 +332,7 @@ footer span:last-child{text-align:right;flex:none}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-03k";
+var VERSION="2026-12-06l";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -676,12 +682,19 @@ function fillGrid(row,map,room){
   var rail=row.querySelector(".rail"),base=3+20+maxTop*18+3,step=px>=24?1:px>=17?2:3;
   for(var h=h0;h<=h1;h+=step){
     if(h===h0&&base<64)continue;
-    var s=el("span","hl",String(h));s.style.top=(base+(h-h0)*px)+"px";rail.appendChild(s);
+    var s=el("span","hl",String(h));s._t=base+(h-h0)*px;s.style.top=s._t+"px";rail.appendChild(s);
   }
+  /* 中を上下に動かしたら、左の時刻もいっしょに動かす（前は止まったままで、時刻と予定がずれて見えた。2026-12-06l）。週の番号にかかる所はかくす */
+  var dz=row.querySelector(".days"),follow=function(){
+    var y=dz.scrollTop,hs=rail.querySelectorAll(".hl");
+    for(var q=0;q<hs.length;q++){var t=hs[q]._t-y;hs[q].style.top=t+"px";hs[q].style.visibility=t<50||t>rail.clientHeight-4?"hidden":""}
+  };
+  dz.onscroll=follow;if(dz.scrollTop)follow();
 }
 function fillRow(row,mode,cap,map,room){
   var old=row.querySelectorAll(".hl");
   for(var j=0;j<old.length;j++)old[j].remove();
+  var dz=row.querySelector(".days");if(dz)dz.onscroll=null;
   if(mode==="focus"&&state.grid){fillGrid(row,map,room);return}
   var days=row.querySelectorAll(".day");
   for(var i=0;i<days.length;i++){
@@ -878,8 +891,31 @@ document.addEventListener("touchstart",function(){if(Date.now()>fastUntil-120000
 
 /* ---- 予定の詳細 ---- */
 function dayLabel(k){var d=ymd(k);return (d.getMonth()+1)+"月"+d.getDate()+"日（"+WDJ.charAt(d.getDay())+"）"}
-function openSheet(e){
+/* 押した所の近く（重なっている・すぐ上下）にある、ほかの予定。小さい予定は指でねらいにくいので、詳細の下にならべて切りかえられるようにする（2026-12-06l） */
+function nearEv(ev,root,main){
+  var x=ev.clientX,y=ev.clientY,out=[],seen=main?[main]:[];
+  if(!root||typeof x!=="number")return out;
+  var ns=root.querySelectorAll(".blk,.wb,.chip");
+  for(var i=0;i<ns.length;i++){
+    var n=ns[i];if(!n._ev||seen.indexOf(n._ev)>=0)continue;
+    var r=n.getBoundingClientRect();if(!r.width||!r.height)continue;
+    if(x>=r.left-6&&x<=r.right+6&&y>=r.top-16&&y<=r.bottom+16){seen.push(n._ev);out.push(n._ev)}
+  }
+  return out.slice(0,6);
+}
+function evWhen(e){return e.kind==="rem"?(e.start&&!e.allDay?hm(e.start)+" 期限":"期限"):e.allDay||!e.start?"終日":hm(e.start)+(e.end?"〜"+hm(e.end):"")}
+function openSheet(e,near){
   var c=calOf(e.cal);
+  var nb=$("shnear");nb.textContent="";nb.hidden=!(near&&near.length);
+  if(near&&near.length){
+    nb.appendChild(el("p",null,"近くの予定（押すと切りかわります）"));
+    near.forEach(function(o){
+      var b=el("button",null,(o.kind==="rem"?(o.done?"✓ ":"○ "):"")+o.title);b.type="button";b.style.setProperty("--c",calOf(o.cal).color);
+      b.appendChild(el("small",null,evWhen(o)+"・"+calOf(o.cal).label+(o.kari?"・仮":"")));
+      b.addEventListener("click",function(ev2){ev2.stopPropagation();openSheet(o,[e].concat(near.filter(function(z){return z!==o})))});
+      nb.appendChild(b);
+    });
+  }
   var so=$("shopen");so.hidden=e.kind==="rem"||!!e.src; /* iPhone のカレンダーに無い予定（TimeTree・手入力）には出さない */
   $("shnote").hidden=so.hidden;
   var koho=e.src==="候補",sk=$("shkari");
@@ -1035,8 +1071,10 @@ $dayv.addEventListener("touchend",function(ev){
   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)shiftDay(dx<0?step:-step);
 },{passive:true});
 $dayv.addEventListener("click",function(ev){
-  var c=ev.target.closest(".blk,.chip");
-  if(c&&c._ev)openSheet(c._ev);
+  if(ev.target.closest("#nbar,#nblk,.dvh,#dvweek,.dvtitle"))return;
+  var c=ev.target.closest(".blk,.chip"),main=c&&c._ev||null,near=nearEv(ev,$dayv,main);
+  if(main){openSheet(main,near);return}
+  if(near.length&&!nsel)openSheet(near[0],near.slice(1)); /* 空いている所でも、すぐ近くに予定があれば開く（小さい予定を押しやすく） */
 });
 
 
@@ -1172,10 +1210,12 @@ $weeks.addEventListener("click",function(ev){
   if(dbl){openDay(dk);return}
   var i=+row.dataset.i;
   if(i!==state.focus){setFocus(i);return}
-  var c=ev.target.closest(".chip,.wb");
-  if(c&&c._ev){openSheet(c._ev);return}
+  var c=ev.target.closest(".chip,.wb"),main=c&&c._ev||null;
   var num=ev.target.closest(".num");
-  if(num){openDay(num.parentNode.dataset.k);return}
+  if(!main&&num){openDay(num.parentNode.dataset.k);return}
+  var near=nearEv(ev,dayEl,main);
+  if(main){openSheet(main,near);return}
+  if(near.length){openSheet(near[0],near.slice(1));return}
   closeSheet();
 });
 $weeks.addEventListener("keydown",function(ev){
@@ -1387,6 +1427,31 @@ $("tokgo").addEventListener("click",function(){
   if(v.length<16){$("tokmsg").textContent="合言葉が短すぎます。もう一度貼り付けてください。";return}
   token=v;set("cal_token",v);$("tokin").value="";$("tokmsg").textContent="";$("tok").hidden=true;warn="";load();
 });
+
+/* ---- 新しい版が上がっていたら、自分で開き直す（2026-12-06l）
+   ホーム画面のアプリは、何日も開きっぱなしになって古い版のまま動くことがある（古い版は候補を知らないので、ふつうの予定に見えた）。
+   見えるようになった時に（30分に1回まで）、同じ cal.html を読んで版をくらべる。新しければ1回だけ開き直す。入力の途中・下の画面が出ている間はしない ---- */
+var verAt=0;
+function checkVersion(){
+  if(DEMO&&!/[?&]vchk=1/.test(location.search))return;
+  if(document.hidden||Date.now()-verAt<1800000)return;
+  verAt=Date.now();
+  fetch("cal.html?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
+    var m=/var VERSION="(\d{4}-\d{2}-\d{2}[a-z]?)"/.exec(t||"");
+    if(!m||m[1]<=VERSION)return;
+    var done="";try{done=sessionStorage.getItem("cal-vreload")||""}catch(e){}
+    if(done===m[1])return; /* 同じ版で2回は開き直さない（うまく新しくならなかった時に、くり返さないように） */
+    var go=function(){
+      if(nsel||nlp||ndg||!$sheet.hidden||!$("cfg").hidden||!$("tok").hidden||!$("srch").hidden){setTimeout(go,20000);return}
+      try{sessionStorage.setItem("cal-vreload",m[1])}catch(e){}
+      var q=location.search.replace(/([?&])v=[^&]*&?/,"$1").replace(/[?&]$/,"");
+      location.replace(location.pathname+(q?q+"&":"?")+"v="+encodeURIComponent(m[1]));
+    };
+    toast("新しい版（"+m[1]+"）に切りかえます",2000);setTimeout(go,1500);
+  }).catch(function(){});
+}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(checkVersion,2500)});
+setTimeout(checkVersion,4000);
 
 /* ---- 起動：前に読んだ分をすぐ出してから、裏で読み直す ---- */
 renderCals();
