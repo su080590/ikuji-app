@@ -40,7 +40,12 @@
   .top .nowBtn { flex: none; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; background: var(--pl); color: var(--p); border-radius: 50%; }
   .top .nowBtn svg { width: 17px; height: 17px; }
   .top .seg button { font-size: 12px; padding: 5px 9px; }
-  .kHint { font-size: 11px; color: var(--mute); text-align: center; margin-top: 5px; }
+  /* しゃべって入れる（12-06a）：ボタンの下の入口と、入力の画面 */
+  .talkBtn { display: block; width: 100%; margin-top: 6px; padding: 7px 4px; font-size: 13px; background: var(--pl); color: var(--p); border-radius: 10px; }
+  .talkLog { max-height: 150px; overflow-y: auto; margin-bottom: 6px; }
+  .talkLog .tk { font-size: 14px; line-height: 1.45; padding: 6px 10px; border-radius: 12px; margin: 4px 0; max-width: 88%; width: fit-content; white-space: pre-wrap; }
+  .talkLog .tk.me { margin-left: auto; background: var(--p); color: #fff; }
+  .talkLog .tk.ai { background: #f1f0f7; color: var(--ink); }
   .top b { font-size: 18px; }
   .top span { font-size: 12px; color: var(--mute); }
   /* ===== 下のタブ（5つ）。横にスワイプしても切り替わる ===== */
@@ -342,7 +347,7 @@
       <button data-k="身長"><span class="ki" aria-hidden="true">📏</span>身長</button>
       <button data-k="メモ"><span class="ki" aria-hidden="true">📝</span>メモ</button>
     </div>
-    <div class="kHint">時刻は、押して出る画面でえらべます（寝た・おしっこなどは長押し）</div>
+    <button class="talkBtn" id="talkBtn">🎤 しゃべって入れる（文で入れる）</button>
   </div>
 
   <!-- 予想（グラフ画面から移した。2026-11-10） -->
@@ -504,6 +509,12 @@
         <div class="row" style="margin-top:12px">頭囲 <input type="number" id="hcIn" step="0.1" inputmode="decimal"> cm <button class="small" id="hcGo">記録</button></div>
         <div class="hint">頭囲を測ったときだけ。身長と別々に記録できます</div>
       </div>
+      <div id="p-しゃべる" class="panel" hidden>
+        <div class="talkLog" id="talkLog"></div>
+        <textarea class="memo" id="talkIn" style="height:64px" placeholder="例：7時に起きた、7時半にミルク60／離乳食おかゆと豆腐"></textarea>
+        <button class="go" id="talkGo">送る</button>
+        <div class="hint">キーボードのマイクで話せます。読み取りは Siri と同じです。聞き返されたら、続けて答えられます。<br>ボタンで入れるときの時刻は、押して出る画面でえらべます（寝た・おしっこなどは長押し）。</div>
+      </div>
       <div id="p-メモ" class="panel" hidden>
         <textarea class="memo" id="memoIn" placeholder="なんでもメモ（様子、気づいたこと、測ったものなど）"></textarea>
         <button class="go" id="memoGo">つけとく</button>
@@ -543,7 +554,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-01b';
+  var VERSION = '2026-12-06a';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -819,14 +830,14 @@
     }, function () { setBusy(false); });
   }
   // 記録の中身は下からせり上がる画面に
-  var PTITLE = { 'ミルク': 'ミルクの量', '母乳': '母乳', '離乳食': '離乳食', 'うんち': 'うんちの様子（えらばなくてもOK）', '買った': '買ったもの', 'のこり': 'のこりの設定', 'いつ': '時刻をえらぶ', '体重': '体重', '身長': '身長・頭囲', 'メモ': 'メモ' };
+  var PTITLE = { 'ミルク': 'ミルクの量', '母乳': '母乳', '離乳食': '離乳食', 'うんち': 'うんちの様子（えらばなくてもOK）', '買った': '買ったもの', 'のこり': 'のこりの設定', 'いつ': '時刻をえらぶ', 'しゃべる': 'しゃべって入れる', '体重': '体重', '身長': '身長・頭囲', 'メモ': 'メモ' };
   function closePanels() {
     show('panelBg', false);
     document.querySelectorAll('.panel').forEach(function (p) { p.hidden = true; });
     document.querySelectorAll('#kinds button').forEach(function (b) { b.classList.remove('on'); });
   }
   var panelAt = 0;
-  function openPanel(k) { closePanels(); $('p-' + k).hidden = false; setT('pTitle', PTITLE[k] || k); show('whenRow', k !== '買った' && k !== 'のこり'); show('panelBg', true); panelAt = Date.now(); }
+  function openPanel(k) { closePanels(); $('p-' + k).hidden = false; setT('pTitle', PTITLE[k] || k); show('whenRow', k !== '買った' && k !== 'のこり' && k !== 'しゃべる'); show('panelBg', true); panelAt = Date.now(); }
   // キャンセルしたら、えらんだ時刻は「今」に戻す（次の押すだけのボタンに、前の時刻が残らないように）
   $('pCancel').addEventListener('click', function () { closePanels(); useNow(); });
   $('panelBg').addEventListener('click', function (e) { if (e.target === this && Date.now() - panelAt > 500) { closePanels(); useNow(); } });
@@ -846,6 +857,28 @@
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   });
   $('whenGo').addEventListener('click', function () { if (lpKind) record(instantItems(lpKind)); });
+  // しゃべって入れる（12-06a）：キーボードのマイクで話した文を、Siri と同じ受け口に送る。聞き返し（retry）のときは、carry を次の prev にして続ける
+  // Siri のショートカットは、聞き取りが終わったあとに話すと Siri 本体に戻ってしまう。ここは文が目で見えて、直してから送れる
+  var talkPrev = '', talkN = 0;
+  function talkAdd(cls, t) { var d = document.createElement('div'); d.className = 'tk ' + cls; d.textContent = t; var box = $('talkLog'); box.appendChild(d); box.scrollTop = box.scrollHeight; }
+  function talkFocus() { try { $('talkIn').focus(); } catch (e) {} }
+  $('talkBtn').addEventListener('click', function () {
+    if (busy) return;
+    talkPrev = ''; talkN = 0; $('talkLog').innerHTML = ''; $('talkIn').value = '';
+    openPanel('しゃべる'); talkFocus();
+  });
+  hap($('talkBtn'));
+  $('talkGo').addEventListener('click', function () {
+    var t = $('talkIn').value.trim();
+    if (!t || busy) return;
+    talkN++; talkAdd('me', t); $('talkIn').value = ''; setBusy(true);
+    post({ token: token, who: getWho(), text: t, prev: talkPrev, loop: true, n: talkN }).then(function (res) {
+      setBusy(false);
+      talkAdd('ai', String(res.reply || res.message || '返事がありませんでした。'));
+      if (res.retry) { talkPrev = String(res.carry || ''); talkFocus(); }
+      else { talkPrev = ''; talkN = 0; refresh(function () { loadStock(); }); } // 記録が入ったので、上のまとめと「のこり」を読み直す
+    }).catch(function () { setBusy(false); talkN--; talkAdd('ai', '送れませんでした。電波を確かめて、もう一度送ってください。'); $('talkIn').value = t; });
+  });
   document.querySelectorAll('#kinds button').forEach(function (b) {
     b.addEventListener('click', function () {
       var k = b.dataset.k;
