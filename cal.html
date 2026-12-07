@@ -512,7 +512,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-07u";
+var VERSION="2026-12-08a";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -708,8 +708,23 @@ function applyData(res){
   var real={},kkey=function(e){return e.day+"|"+(e.allDay||!e.start?"all":hm(e.start))+"|"+norm(e.title)};
   out.forEach(function(e){if(!e.kari&&e.kind==="ev")real[kkey(e)]=1});
   var keepK=function(e){return !(e.src==="候補"&&real[kkey(e)])};
-  events=out.filter(keepK);raws=raws.filter(keepK);
+  events=out.filter(keepK);raws=raws.filter(keepK);buildConts();
 }
+/* 日をまたぐ予定（夜のねんね など）の、次の日からの分。1日の時間表示にだけ出す（月の表示・週の時間軸・さがす、には足さない。2026-12-08a） */
+var conts={};
+function buildConts(){
+  conts={};
+  events.forEach(function(e){
+    if(e.allDay||e.kind!=="ev"||!e.start||!e.end||!(e.end>e.start))return;
+    var ek=key(e.end),d=addDays(ymd(e.day),1),g=0;
+    for(;key(d)<=ek&&g<31;d=addDays(d,1),g++){
+      var k=key(d);
+      if(k===ek&&e.end.getHours()===0&&e.end.getMinutes()===0)break; /* ちょうど 0:00 に終わる時は、次の日には出さない */
+      (conts[k]=conts[k]||[]).push(e);
+    }
+  });
+}
+function contOf(k){return (conts[k]||[]).filter(function(e){return shownCal(e.cal)})}
 /* 予定のファイルを作るページ（add.html）のアドレス。ホーム画面アプリのときは、本物の Safari で開く */
 function addUrl(t,st,en){
   var u=new URL("add.html",location.href);u.search="?t="+encodeURIComponent(t)+"&s="+st+"&e="+en;u.hash="";
@@ -1186,7 +1201,7 @@ function closeSheet(){$sheet.hidden=true}
 /* 候補を「行かない」でかくす（夫婦で共有。もどすのは、設定の「全部もどす」） */
 function hideKoho(e){
   var drop=function(){
-    events=events.filter(function(x){return x.id!==e.id});raws=raws.filter(function(x){return x.id!==e.id});
+    events=events.filter(function(x){return x.id!==e.id});raws=raws.filter(function(x){return x.id!==e.id});buildConts();
     closeSheet();redraw();if(!$("srch").hidden)renderSearch();
     toast("候補をかくしました（もどすときは、設定から）",3500);
   };
@@ -1218,10 +1233,11 @@ function splitDay(evs,k){
   var top=[],timed=[],kari=[],lo=24,hi=0;
   evs.forEach(function(e){
     if(e.allDay||!e.start){top.push(e);return}
-    var s=e.start.getHours()*60+e.start.getMinutes();
+    var co=key(e.start)!==k; /* 前の日からつづく分は、0時から */
+    var s=co?0:e.start.getHours()*60+e.start.getMinutes();
     var en=e.end?(key(e.end)!==k?1440:e.end.getHours()*60+e.end.getMinutes()):s+30;
     if(en-s<25)en=s+25;
-    lo=Math.min(lo,Math.floor(s/60));hi=Math.max(hi,Math.min(24,Math.ceil(en/60)));
+    if(!co)lo=Math.min(lo,Math.floor(s/60));hi=Math.max(hi,Math.min(24,Math.ceil(en/60)));
     (e.kari?kari:timed).push({ev:e,s:s,e:en});
   });
   /* 本番の予定と、仮・候補は、べつべつにならべる（仮が、本番の予定の場所を取らないように） */
@@ -1229,7 +1245,7 @@ function splitDay(evs,k){
 }
 function renderDay(){
   var map=byDay(),k=state.dayKey;
-  var p=splitDay(map[k]||[],k),first=p.lo;
+  var p=splitDay((map[k]||[]).concat(contOf(k)),k),first=p.lo;
   var h0=0,h1=24,total=(h1-h0)*HH; /* いつも 0時から出す（前は 7時からで、朝早い時間に予定を足せなかった。2026-12-01d） */
   var hrs=$("dvhrs");hrs.textContent="";hrs.style.height=total+"px";
   for(var h=h0+1;h<h1;h++){var sp=el("span",null,h+"時");sp.style.top=(h-h0)*HH+"px";hrs.appendChild(sp)}
