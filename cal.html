@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="カレンダー">
 <link rel="apple-touch-icon" href="cal-icon-180.png">
 <link rel="icon" href="cal-icon-180.png">
+<link rel="manifest" href="cal.webmanifest">
 <style>
 /* cal.html … 週フォーカスカレンダー（2026-11-28）。試作（Claude のアーティファクト 11/26 版）の画面と操作をそのまま移し、
    予定の読み込みだけを Apps Script「予定（週フォーカスカレンダー）」の calGet に差し替えた。合言葉は端末に保存（cal_token）。
@@ -31,6 +32,9 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;width:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
 button,input,select{font:inherit;color:inherit}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 2026-12-07t：全画面でページの高さが足りない時（fixTall）。シートは #app の中に置く */
+html.tall body{bottom:auto}
+html.tall #sheet,html.tall #cfg,html.tall #tok,html.tall #calsh,html.tall #dpk{position:absolute}
 #app{position:relative;height:100%;display:flex;flex-direction:column;max-width:720px;margin:0 auto;overflow:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 header{padding:10px 12px 6px}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
@@ -448,6 +452,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     <button class="xbtn" id="cfx" aria-label="閉じる">×</button>
     <h2>カレンダーの設定</h2>
     <p class="cfm">月の表示：上下にスワイプ＝前後の週／左右＝前後の月／日をダブルタップ＝時間表示。<br>時間表示：上の日付を左右にスワイプ＝前後の週／下を左右にスワイプ＝前後の日／長押し＝予定を足す。<br>一番下の「カレンダー」のタブをもう一度押す＝今日。<br>下の「カレンダー」ボタンで出る一覧：押す＝出す・かくす／長押し＝そのカレンダーだけ。<br>「今日」：今日の週へ。もう今日の週なら、今日の時間表示へ。</p>
+    <div id="tallbox" hidden><p class="cfm" id="tallinfo"></p><button class="act sub" id="tallsw" type="button"></button></div>
     <h3>色とならび（この端末だけ）</h3>
     <div id="cfl"></div>
     <h3>取り込むカレンダー（iPhone から届いたもの）</h3>
@@ -500,7 +505,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-07s";
+var VERSION="2026-12-07t";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -516,6 +521,25 @@ function isoWeek(d){var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDa
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+/* 全画面（ホーム画面アプリ）で、ページの高さが時計の帯の分だけ短くなり、下が空くことがある（ねんねミルクの中で開いた時。2026-12-07t）。
+   「全画面」「画面が時計の帯の下までのびている（st>0）」「ページが画面より帯の分だけ短い」の時だけ、高さを画面いっぱいにする。
+   設定でオフにできる（cal_tall="0"）。はかるのは開いた時の1回だけ */
+var tall={on:false,sa:navigator.standalone===true,st:0,ih:0,sh:0};
+function tallWant(sa,pref,st,ih,sh){var gap=sh-ih;return !!sa&&pref!=="0"&&st>0&&gap>4&&gap<=st+12}
+function tallApply(){
+  var h=document.documentElement,b=document.body;
+  h.classList.toggle("tall",tall.on);h.style.height=b.style.height=tall.on?tall.sh+"px":"";
+}
+function tallSize(){return Math.abs(window.orientation)===90?screen.width:screen.height}
+(function(){
+  try{
+    var p=document.createElement("div");p.style.cssText="position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top);visibility:hidden";
+    document.body.appendChild(p);tall.st=p.offsetHeight;document.body.removeChild(p);
+    tall.ih=window.innerHeight;tall.sh=tallSize();
+    tall.on=tallWant(tall.sa,get("cal_tall"),tall.st,tall.ih,tall.sh);tallApply();
+    window.addEventListener("orientationchange",function(){if(tall.on){tall.sh=tallSize();tallApply()}});
+  }catch(e){}
+})();
 var $=function(id){return document.getElementById(id)};
 
 /* ---- 祝日（画面の中で計算する。iPhone の「日本の祝日」は使わない） ---- */
@@ -547,6 +571,15 @@ function holidaysOf(y){
   return holCache[y]=h;
 }
 function holName(k){return holidaysOf(+k.slice(0,4))[k]||""}
+
+/* 設定の中：画面の高さの数字と、直しのオン・オフ（全画面の時だけ出す） */
+function tallInfo(){
+  $("tallbox").hidden=!tall.sa;if(!tall.sa)return;
+  var off=get("cal_tall")==="0";
+  $("tallinfo").textContent="画面の高さ：帯 "+tall.st+"／ページ "+tall.ih+"／画面 "+tall.sh+"。下の空きの直し："+(tall.on?"している":off?"オフ":"いらない");
+  $("tallsw").hidden=!(tall.on||off);$("tallsw").textContent=off?"下の空きの直しを、オンにする":"下の空きの直しを、オフにする（下が切れる時）";
+}
+$("tallsw").addEventListener("click",function(){set("cal_tall",get("cal_tall")==="0"?"1":"0");location.reload()});
 
 /* ---- 状態 ---- */
 var now=new Date();
@@ -1037,7 +1070,7 @@ function drawImport(list){
   });
 }
 function openCfg(){
-  closeSheet();$("calsh").hidden=true;renderCfg();cfMsg("");$("cfg").hidden=false;
+  closeSheet();$("calsh").hidden=true;renderCfg();tallInfo();cfMsg("");$("cfg").hidden=false;
   var box=$("cfi");box.textContent="";
   if(DEMO){drawImport([{kind:"予定",name:"家族",on:true,share:"共有",label:"",count:61,last:"2026-11-28 07:10"}]);return}
   box.appendChild(el("p","cfm","読み込み中…"));
