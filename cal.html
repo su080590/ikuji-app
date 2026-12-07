@@ -193,6 +193,36 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 .tmdr input{flex:1;min-width:0;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px}
 .tmdr+.tmper{border-top:0}
 
+/* 2026-12-07s：タブの所を左右にスワイプ＝となりの画面／時間：ことがらのボタンの列・週と月は線なし・日付は自前のカレンダーでえらぶ */
+.tmchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px -12px 6px;padding:2px 12px}
+.tmchips::-webkit-scrollbar{display:none}
+.tmchips button{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:0;border-radius:18px;background:var(--surface);box-shadow:0 0 0 .5px var(--line);font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.tmchips button i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.tmchips button[aria-pressed="true"]{background:var(--c);color:#fff;box-shadow:none}
+.tmchips button[aria-pressed="true"] i{background:#fff}
+.tmch[hidden]{display:none}
+#tmdonut{cursor:pointer}
+.tmdr .dbt{flex:1;min-width:0;height:40px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+#dpk{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.36);padding:16px}
+#dpk[hidden]{display:none}
+.dpc{width:100%;max-width:360px;background:var(--surface);border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:18px 14px 10px}
+.dpc small{display:block;font-size:13px;color:var(--muted);padding:0 8px}
+#dpsel{font-size:22px;font-weight:700;padding:14px 8px 12px;border-bottom:1px solid var(--line)}
+.dph{display:flex;align-items:center;padding:8px 0 2px}
+.dph button{border:0;background:transparent;color:var(--ink);height:44px;min-width:44px;font-size:22px}
+.dph button:disabled{opacity:.25}
+#dpym{font-size:15px;font-weight:700;color:var(--muted);padding:0 8px;margin-right:auto}
+.dpw,#dpg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.dpw span{font-size:13px;padding:6px 0;color:var(--muted)}
+#dpg button{border:0;background:transparent;color:var(--ink);height:42px;font-size:16px;border-radius:21px;font-variant-numeric:tabular-nums}
+#dpg button:disabled{opacity:.28}
+#dpg button.on,#dpy button.on{background:var(--accent);color:#fff;font-weight:700}
+#dpy{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:294px;overflow-y:auto;padding:10px 4px}
+#dpy[hidden],#dpg[hidden],.dpw[hidden]{display:none}
+#dpy button{border:0;background:transparent;color:var(--ink);height:42px;font-size:16px;border-radius:21px}
+.dpf{display:flex;justify-content:flex-end;gap:8px;padding:8px 4px 4px}
+.dpf button{border:0;background:transparent;color:var(--accent);font-size:16px;font-weight:600;height:44px;padding:0 14px}
+
 /* 1日の時間軸 */
 #dayv{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:5;padding-top:env(safe-area-inset-top)}
 #dayv[hidden]{display:none}
@@ -358,11 +388,12 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     <div id="tmbody">
       <div class="tmsum"><small id="tmrange"></small><b id="tmtotal"></b></div>
       <div class="tmdn"><svg id="tmdonut" viewBox="0 0 220 220" width="196" height="196" role="img" aria-label="ことがらごとの割合"></svg></div>
-      <div class="tmch"><div id="tmbub"></div><svg id="tmchart" viewBox="0 0 340 150" role="img" aria-label="積み上がり"></svg></div>
+      <div class="tmchips" id="tmchips" aria-label="ことがらをえらぶ"></div>
+      <div class="tmch" id="tmchw"><div id="tmbub"></div><svg id="tmchart" viewBox="0 0 340 150" role="img" aria-label="積み上がり"></svg></div>
       <div id="tmcards"></div>
-      <p class="tmnote">カレンダーに入っていた時間です（今日まで）。終日の予定・リマインダーは数えません。重なった予定は、どちらも数えます。カードを押すと、そのことがらの積み上がりが出ます。線は、指でなぞれます。</p>
+      <p class="tmnote">カレンダーに入っていた時間です（今日まで）。終日の予定・リマインダーは数えません。重なった予定は、どちらも数えます。ことがらは、円の下のボタンか、カードでえらべます（円を押すと、次のことがらへ）。年・全期間では、積み上がりの線が出て、指でなぞれます。</p>
     </div>
-    <div class="tmdr" id="tmdr" hidden><input type="date" id="tmf" aria-label="はじまりの日"><span>から</span><input type="date" id="tmt" aria-label="おわりの日"></div>
+    <div class="tmdr" id="tmdr" hidden><button id="tmf" class="dbt" aria-label="はじまりの日をえらぶ"><span></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><span>から</span><button id="tmt" class="dbt" aria-label="おわりの日をえらぶ"><span></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button></div>
     <div class="tmper" id="tmper"><button data-p="w">週</button><button data-p="m">月</button><button data-p="y">年</button><button data-p="a">全期間</button></div>
   </section>
   <nav id="tabs" role="tablist" aria-label="画面の切りかえ">
@@ -396,6 +427,17 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     </div>
   </section>
 
+  <div id="dpk" hidden role="dialog" aria-label="日付の選択">
+    <div class="dpc">
+      <small>日付の選択</small>
+      <div id="dpsel"></div>
+      <div class="dph"><button id="dpym" aria-label="年をえらぶ"></button><button id="dpprev" aria-label="前の月">‹</button><button id="dpnext" aria-label="次の月">›</button></div>
+      <div class="dpw"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+      <div id="dpg"></div>
+      <div id="dpy" hidden></div>
+      <div class="dpf"><button id="dpno">キャンセル</button><button id="dpok">OK</button></div>
+    </div>
+  </div>
   <div id="calsh" hidden>
     <button class="xbtn" id="calshx" aria-label="閉じる">×</button>
     <h2>表示するカレンダー</h2>
@@ -458,7 +500,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-07r";
+var VERSION="2026-12-07s";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1617,7 +1659,7 @@ function checkVersion(){
     var done="";try{done=sessionStorage.getItem("cal-vreload")||""}catch(e){}
     if(done===m[1])return; /* 同じ版で2回は開き直さない（うまく新しくならなかった時に、くり返さないように） */
     var go=function(){
-      if(nsel||nlp||ndg||!$sheet.hidden||!$("cfg").hidden||!$("calsh").hidden||!$("tok").hidden||!$("srch").hidden){setTimeout(go,20000);return}
+      if(nsel||nlp||ndg||!$sheet.hidden||!$("cfg").hidden||!$("calsh").hidden||!$("dpk").hidden||!$("tok").hidden||!$("srch").hidden){setTimeout(go,20000);return}
       try{sessionStorage.setItem("cal-vreload",m[1])}catch(e){}
       var q=location.search.replace(/([?&])v=[^&]*&?/,"$1").replace(/[?&]$/,"");
       location.replace(location.pathname+(q?q+"&":"?")+"v="+encodeURIComponent(m[1]));
@@ -1707,7 +1749,7 @@ function loadRoad(force){
   }).catch(function(){roadBusy=false;roadStatus("読めませんでした（電波を確かめてください）");if(!roadItems)drawRoad()});
 }
 function showTab(t){ /* t：""＝カレンダー、"rd"＝先の見通し、"tm"＝時間（true は "rd"。2026-12-07p） */
-  if(t===true)t="rd";t=t||"";$("calsh").hidden=true;
+  if(t===true)t="rd";t=t||"";$("calsh").hidden=true;$("dpk").hidden=true;
   var app=$("app");app.classList.toggle("rd",t==="rd");app.classList.toggle("tm",t==="tm");
   $("tbcal").setAttribute("aria-selected",t===""?"true":"false");$("tbroad").setAttribute("aria-selected",t==="rd"?"true":"false");$("tbtime").setAttribute("aria-selected",t==="tm"?"true":"false");
   if(t==="rd"){
@@ -1722,6 +1764,16 @@ function showTab(t){ /* t：""＝カレンダー、"rd"＝先の見通し、"tm"
 $("tbcal").addEventListener("click",function(){var a=$("app");if(a.classList.contains("rd")||a.classList.contains("tm"))showTab("");else{$("calsh").hidden=true;$("today").click()}}); /* カレンダーを見ている時にもう一度押す＝今日（2026-12-07q） */
 $("calbtn").addEventListener("click",function(){var h=$("calsh");if(h.hidden){closeSheet();$("cfg").hidden=true;renderCals();h.style.bottom=Math.round(window.innerHeight-$("bar").getBoundingClientRect().top+6)+"px";h.hidden=false}else h.hidden=true});
 $("calshx").addEventListener("click",function(){$("calsh").hidden=true});
+/* タブの所を左右にスワイプ＝となりの画面へ（はしでは止まる。2026-12-07s） */
+var tbsw=null,tbswAt=0;
+$("tabs").addEventListener("touchstart",function(ev){var t=ev.touches[0];tbsw=ev.touches.length===1?{x:t.clientX,y:t.clientY}:null},{passive:true});
+$("tabs").addEventListener("touchend",function(ev){
+  if(!tbsw)return;var t=ev.changedTouches[0],dx=t.clientX-tbsw.x,dy=t.clientY-tbsw.y;tbsw=null;
+  if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy)*1.5)return;
+  var a=$("app"),L=["","rd","tm"],i=a.classList.contains("rd")?1:a.classList.contains("tm")?2:0,j=i+(dx<0?1:-1);
+  tbswAt=Date.now();if(j>=0&&j<L.length)showTab(L[j]);
+},{passive:true});
+$("tabs").addEventListener("click",function(ev){if(Date.now()-tbswAt<450){ev.stopPropagation();ev.preventDefault()}},true);
 $("tbroad").addEventListener("click",function(){if($("app").classList.contains("rd")){$("rdlist").scrollTop=0;loadRoad(true)}else showTab("rd")});
 $("tbtime").addEventListener("click",function(){if($("app").classList.contains("tm")){$("tmbody").scrollTop=0;loadTime(true)}else showTab("tm")});
 
@@ -1762,8 +1814,8 @@ function drawTime(){
   var cards=$("tmcards"),dn=$("tmdonut"),ch=$("tmchart");
   cards.textContent="";dn.textContent="";ch.textContent="";$("tmbub").hidden=true;
   [].forEach.call($("tmper").children,function(b){b.setAttribute("aria-pressed",b.getAttribute("data-p")===tmPer?"true":"false")});
-  if(!timeData){$("tmrange").textContent="";$("tmtotal").textContent=timeBusy?"読んでいます…":"まだ読めていません";tmView=null;$("tmdr").hidden=true;return}
-  $("tmdr").hidden=tmPer!=="a";
+  if(!timeData){$("tmrange").textContent="";$("tmtotal").textContent=timeBusy?"読んでいます…":"まだ読めていません";tmView=null;$("tmdr").hidden=true;$("tmchips").textContent="";return}
+  $("tmdr").hidden=tmPer!=="a";$("tmchw").hidden=tmPer==="w"||tmPer==="m";
   var R=tmRange(),fk=key(R.f),ek=key(R.e),n=Math.round((R.e-R.f)/86400000)+1,nc=timeData.cats.length;
   var tot=[],day=[],i,c;for(c=0;c<nc;c++){tot.push(0);day.push(null)}
   var f0=R.f.getTime();
@@ -1773,7 +1825,7 @@ function drawTime(){
     if(!day[r[1]]){day[r[1]]=[];for(var j=0;j<n;j++)day[r[1]].push(0)}
     var di=Math.round((ymd(r[0]).getTime()-f0)/86400000);if(di>=0&&di<n)day[r[1]][di]+=r[2];
   });
-  if(tmPer==="a"){var tf=$("tmf"),tt=$("tmt");tf.min=tt.min=tmFirst();tf.max=tt.max=timeData.today;tf.value=fk;tt.value=ek}
+  if(tmPer==="a"){$("tmf").firstChild.textContent=fk.replace(/-/g,"/");$("tmt").firstChild.textContent=ek.replace(/-/g,"/");tmFk=fk;tmEk=ek}
   var all=tot.reduce(function(a,b){return a+b},0);
   if(tmSel>=0&&!tot[tmSel])tmSel=-1;
   $("tmrange").textContent=R.lab+(tmSel>=0?"　"+timeData.cats[tmSel]:"");
@@ -1786,7 +1838,7 @@ function drawTime(){
   order.forEach(function(ci){
     var len=tot[ci]/all*C,g=order.length>1?Math.min(1.5,len/2):0;
     var a=sv("circle",{cx:110,cy:110,r:RR,fill:"none",stroke:tmCol(ci),"stroke-width":28,"stroke-dasharray":Math.max(len-g,.6)+" "+(C-Math.max(len-g,.6)),"stroke-dashoffset":-off,transform:"rotate(-90 110 110)",opacity:tmSel<0||tmSel===ci?1:.22});
-    a.addEventListener("click",function(){tmPick(ci)});dn.appendChild(a);off+=len;
+    dn.appendChild(a);off+=len;
   });
   var t1=sv("text",{x:110,y:104,"text-anchor":"middle","font-size":13,fill:"var(--muted)"}),t2=sv("text",{x:110,y:130,"text-anchor":"middle","font-size":22,"font-weight":700,fill:"var(--ink)"});
   t1.textContent=tmSel>=0?timeData.cats[tmSel]:"合計";t2.textContent=!all?"—":tmSel>=0?(tot[tmSel]/all*100).toFixed(1)+"%":tmFmt(all);
@@ -1795,8 +1847,18 @@ function drawTime(){
   order.forEach(function(ci){
     var b=el("button","tmc");b.type="button";b.style.setProperty("--c",tmCol(ci));b.setAttribute("aria-pressed",tmSel===ci?"true":"false");
     b.appendChild(el("i"));b.appendChild(el("span","",timeData.cats[ci]));b.appendChild(el("small","",tmFmt(tot[ci])));b.appendChild(el("em","",(tot[ci]/all*100).toFixed(1)+"%"));
-    b.addEventListener("click",function(){tmPick(ci)});cards.appendChild(b);
+    b.addEventListener("click",function(){tmPick(ci);$("tmbody").scrollTop=0});cards.appendChild(b);
   });
+  /* ことがらのボタンの列（円のすぐ下。細い所を押さなくてよいように。2026-12-07s） */
+  tmOrder=order;
+  var chips=$("tmchips"),mk=function(ci,name,col){
+    var b=el("button");b.type="button";b.style.setProperty("--c",col);b.setAttribute("aria-pressed",tmSel===ci?"true":"false");
+    b.appendChild(el("i"));b.appendChild(el("span","",name));b.addEventListener("click",function(){tmSel=ci;tmPos=-1;drawTime()});chips.appendChild(b);return b;
+  },keep=chips.scrollLeft;chips.textContent="";
+  if(order.length){mk(-1,"合計","var(--accent)");order.forEach(function(ci){mk(ci,timeData.cats[ci],tmCol(ci))})}
+  chips.scrollLeft=keep;
+  var cur=chips.querySelector('[aria-pressed="true"]');
+  if(cur){var cr=cur.getBoundingClientRect(),pr=chips.getBoundingClientRect();if(cr.left<pr.left+8)chips.scrollLeft-=pr.left+8-cr.left;else if(cr.right>pr.right-8)chips.scrollLeft+=cr.right-pr.right+8}
   /* 積み上がり（選んだことがら。選んでいなければ合計）。今日より先は、線を引かない */
   var last=Math.min(n-1,Math.round((ymd(timeData.today).getTime()-f0)/86400000)),cum=[],run=0;
   for(i=0;i<=last;i++){var v=0;if(tmSel>=0){v=day[tmSel]?day[tmSel][i]:0}else for(c=0;c<nc;c++)if(day[c])v+=day[c][i];run+=v;cum.push(run)}
@@ -1826,6 +1888,11 @@ function drawTimeChart(){
   bub.style.left=Math.max(0,Math.min(w-bw,x/340*w-bw/2))+"px";
 }
 function tmPick(ci){tmSel=tmSel===ci?-1:ci;tmPos=-1;drawTime()}
+/* 円を押す＝次のことがら（多い順。最後のつぎは合計）。細い所をねらわなくてよい */
+var tmOrder=[],tmFk="",tmEk="";
+$("tmdonut").addEventListener("click",function(){
+  if(!tmOrder.length)return;var L=[-1].concat(tmOrder),i=L.indexOf(tmSel);tmSel=L[(i+1)%L.length];tmPos=-1;drawTime();
+});
 function tmScrub(ev){
   var v=tmView;if(!v||v.last<0)return;
   var r=$("tmchart").getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*340,p=v.n>1?Math.round((x-40)/(332-40)*(v.n-1)):0;
@@ -1833,8 +1900,46 @@ function tmScrub(ev){
 }
 $("tmchart").addEventListener("pointerdown",tmScrub);$("tmchart").addEventListener("pointermove",tmScrub);
 $("tmper").addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;tmPer=b.getAttribute("data-p");tmPos=-1;drawTime()});
-$("tmf").addEventListener("change",function(){tmFrom=this.value;tmPos=-1;drawTime()});
-$("tmt").addEventListener("change",function(){tmTo=this.value;tmPos=-1;drawTime()});
+/* 日付をえらぶ（自前のカレンダー。上の年月を押すと年の一覧。えらべるのは、データの最初の日〜今日。2026-12-07s） */
+var dp=null,DPW=["日","月","火","水","木","金","土"];
+function dpDraw(){
+  var d=ymd(dp.sel);$("dpsel").textContent=(d.getMonth()+1)+"月"+d.getDate()+"日("+DPW[d.getDay()]+")";
+  $("dpym").textContent=dp.y+"年"+(dp.m+1)+"月 "+(dp.years?"▴":"▾");
+  var g=$("dpg"),yb=$("dpy"),lo=dp.min.slice(0,7),hi=dp.max.slice(0,7),ym=dp.y+"-"+pad(dp.m+1);
+  g.hidden=dp.years;$("dpk").querySelector(".dpw").hidden=dp.years;yb.hidden=!dp.years;
+  $("dpprev").hidden=$("dpnext").hidden=dp.years;$("dpprev").disabled=ym<=lo;$("dpnext").disabled=ym>=hi;
+  g.textContent="";yb.textContent="";
+  if(dp.years){
+    for(var y=+dp.min.slice(0,4);y<=+dp.max.slice(0,4);y++)(function(y){
+      var b=el("button",y===dp.y?"on":"",String(y));b.type="button";
+      b.addEventListener("click",function(){dp.y=y;var k=y+"-"+pad(dp.m+1);if(k<lo)dp.m=+lo.slice(5)-1;if(k>hi)dp.m=+hi.slice(5)-1;dp.years=false;dpDraw()});yb.appendChild(b);
+    })(y);
+    return;
+  }
+  var first=new Date(dp.y,dp.m,1),n=new Date(dp.y,dp.m+1,0).getDate(),i;
+  for(i=0;i<first.getDay();i++)g.appendChild(el("span"));
+  for(i=1;i<=n;i++)(function(i){
+    var k=ym+"-"+pad(i),b=el("button",k===dp.sel?"on":"",String(i));b.type="button";b.disabled=k<dp.min||k>dp.max;
+    b.addEventListener("click",function(){dp.sel=k;dpDraw()});g.appendChild(b);
+  })(i);
+}
+function dpOpen(which){
+  if(!timeData)return;
+  var sel=which==="f"?tmFk:tmEk,min=which==="f"?tmFirst():tmFk,max=timeData.today;
+  if(!sel||sel<min)sel=min;if(sel>max)sel=max;
+  dp={which:which,sel:sel,min:min,max:max,y:+sel.slice(0,4),m:+sel.slice(5,7)-1,years:false};
+  dpDraw();$("dpk").hidden=false;
+}
+function dpStep(k){var d=new Date(dp.y,dp.m+k,1);dp.y=d.getFullYear();dp.m=d.getMonth();dpDraw()}
+$("tmf").addEventListener("click",function(){dpOpen("f")});$("tmt").addEventListener("click",function(){dpOpen("t")});
+$("dpprev").addEventListener("click",function(){dpStep(-1)});$("dpnext").addEventListener("click",function(){dpStep(1)});
+$("dpym").addEventListener("click",function(){dp.years=!dp.years;dpDraw()});
+$("dpno").addEventListener("click",function(){$("dpk").hidden=true});
+$("dpk").addEventListener("click",function(ev){if(ev.target===this)this.hidden=true});
+$("dpok").addEventListener("click",function(){
+  if(dp.which==="f")tmFrom=dp.sel;else tmTo=dp.sel;
+  $("dpk").hidden=true;tmPos=-1;drawTime();
+});
 function loadTime(force){
   if(DEMO){timeData=demoTime();drawTime();return}
   if(!token){$("tok").hidden=false;return}
