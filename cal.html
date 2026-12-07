@@ -162,6 +162,13 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 .tmc span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .tmc small{flex:none;font-size:13px;color:var(--muted)}
 .tmc em{flex:none;min-width:54px;text-align:center;font-style:normal;font-size:13px;font-weight:700;line-height:22px;border-radius:11px;background:var(--rail)}
+/* 2026-12-07u：前とのくらべ（前日比・前週比・前月比・前年比） */
+.tmc{flex-wrap:wrap}
+.tmc u{flex:0 0 100%;padding-left:22px;margin-top:-4px;font-size:12px;text-decoration:none;color:var(--muted)}
+.tmc u b,#tmdiff b{font-size:inherit;line-height:inherit;font-weight:700;color:var(--ink)}
+.tmc u b.up,#tmdiff b.up{color:var(--accent)}
+#tmdiff{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
+#tmdiff[hidden]{display:none}
 .tmnote{font-size:11px;line-height:1.5;color:var(--muted);margin:8px 2px 0}
 .tmper{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line);background:var(--bg)}
 .tmper button{flex:1;height:42px;border:0;border-radius:21px;background:transparent;color:var(--muted);font-size:15px;font-weight:600}
@@ -390,15 +397,15 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
   <section id="timev" aria-label="時間">
     <div class="rdh"><h1>時間</h1><span id="tmst"></span></div>
     <div id="tmbody">
-      <div class="tmsum"><small id="tmrange"></small><b id="tmtotal"></b></div>
+      <div class="tmsum"><small id="tmrange"></small><b id="tmtotal"></b><small id="tmdiff" hidden></small></div>
       <div class="tmdn"><svg id="tmdonut" viewBox="0 0 220 220" width="196" height="196" role="img" aria-label="ことがらごとの割合"></svg></div>
       <div class="tmchips" id="tmchips" aria-label="ことがらをえらぶ"></div>
       <div class="tmch" id="tmchw"><div id="tmbub"></div><svg id="tmchart" viewBox="0 0 340 150" role="img" aria-label="積み上がり"></svg></div>
       <div id="tmcards"></div>
-      <p class="tmnote">カレンダーに入っていた時間です（今日まで）。終日の予定・リマインダーは数えません。重なった予定は、どちらも数えます。ことがらは、円の下のボタンか、カードでえらべます（円を押すと、次のことがらへ）。年・全期間では、積み上がりの線が出て、指でなぞれます。</p>
+      <p class="tmnote">カレンダーに入っていた時間です（今日まで）。終日の予定・リマインダーは数えません。重なった予定は、どちらも数えます。ことがらは、円の下のボタンか、カードでえらべます（円を押すと、次のことがらへ）。年・全期間では、積み上がりの線が出て、指でなぞれます。前日比・前週比・前月比・前年比は、前の期間の同じ所までとくらべます（例：今週の月曜〜今日 と 先週の月曜〜同じ曜日）。</p>
     </div>
     <div class="tmdr" id="tmdr" hidden><button id="tmf" class="dbt" aria-label="はじまりの日をえらぶ"><span></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><span>から</span><button id="tmt" class="dbt" aria-label="おわりの日をえらぶ"><span></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button></div>
-    <div class="tmper" id="tmper"><button data-p="w">週</button><button data-p="m">月</button><button data-p="y">年</button><button data-p="a">全期間</button></div>
+    <div class="tmper" id="tmper"><button data-p="d">日</button><button data-p="w">週</button><button data-p="m">月</button><button data-p="y">年</button><button data-p="a">全期間</button></div>
   </section>
   <nav id="tabs" role="tablist" aria-label="画面の切りかえ">
     <button id="tbcal" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー</button>
@@ -505,7 +512,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-07t";
+var VERSION="2026-12-07u";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1833,7 +1840,8 @@ function demoTime(){
 function tmFirst(){return timeData.rows.length&&timeData.rows[0][0]<=timeData.today?timeData.rows[0][0]:timeData.today}
 function tmRange(){
   var t=ymd(timeData.today),f,e,lab;
-  if(tmPer==="w"){f=addDays(t,-((t.getDay()+6)%7));e=addDays(f,6);lab="今週 "+(f.getMonth()+1)+"/"+f.getDate()+"〜"+(e.getMonth()+1)+"/"+e.getDate()}
+  if(tmPer==="d"){f=e=t;lab="今日 "+(t.getMonth()+1)+"/"+t.getDate()+"（"+"日月火水木金土".charAt(t.getDay())+"）"}
+  else if(tmPer==="w"){f=addDays(t,-((t.getDay()+6)%7));e=addDays(f,6);lab="今週 "+(f.getMonth()+1)+"/"+f.getDate()+"〜"+(e.getMonth()+1)+"/"+e.getDate()}
   else if(tmPer==="m"){f=new Date(t.getFullYear(),t.getMonth(),1);e=new Date(t.getFullYear(),t.getMonth()+1,0);lab=t.getFullYear()+"年"+(t.getMonth()+1)+"月"}
   else if(tmPer==="y"){f=new Date(t.getFullYear(),0,1);e=new Date(t.getFullYear(),11,31);lab=t.getFullYear()+"年"}
   else{ /* 全期間。下の日付でえらんだ時は、その間だけ（データの最初の日〜今日の中で。2026-12-07r） */
@@ -1843,12 +1851,27 @@ function tmRange(){
   }
   return {f:f,e:e,lab:lab};
 }
+/* 前とのくらべ：前の期間の「同じ所まで」（今週の月曜〜今日 と 先週の月曜〜同じ曜日、など）。全期間は無し（2026-12-07u） */
+function tmPrev(){
+  var t=ymd(timeData.today),f,e,lab;
+  if(tmPer==="d"){f=e=addDays(t,-1);lab="前日"}
+  else if(tmPer==="w"){e=addDays(t,-7);f=addDays(e,-((e.getDay()+6)%7));lab="前週"}
+  else if(tmPer==="m"){f=new Date(t.getFullYear(),t.getMonth()-1,1);e=new Date(f.getFullYear(),f.getMonth(),Math.min(t.getDate(),new Date(f.getFullYear(),f.getMonth()+1,0).getDate()));lab="前月"}
+  else if(tmPer==="y"){f=new Date(t.getFullYear()-1,0,1);e=new Date(t.getFullYear()-1,t.getMonth(),Math.min(t.getDate(),new Date(t.getFullYear()-1,t.getMonth()+1,0).getDate()));lab="前年"}
+  else return null;
+  return {fk:key(f),ek:key(e),lab:lab};
+}
+function tmDiff(node,lab,now,was){
+  node.textContent="";node.appendChild(document.createTextNode(lab+"比 "));
+  var d=now-was,b=el("b",was&&d>0?"up":"",!was?"—":d===0?"±0":(d>0?"＋":"−")+tmFmt(Math.abs(d)));
+  node.appendChild(b);if(!was)node.appendChild(document.createTextNode("（"+lab+"は なし）"));
+}
 function drawTime(){
   var cards=$("tmcards"),dn=$("tmdonut"),ch=$("tmchart");
   cards.textContent="";dn.textContent="";ch.textContent="";$("tmbub").hidden=true;
   [].forEach.call($("tmper").children,function(b){b.setAttribute("aria-pressed",b.getAttribute("data-p")===tmPer?"true":"false")});
-  if(!timeData){$("tmrange").textContent="";$("tmtotal").textContent=timeBusy?"読んでいます…":"まだ読めていません";tmView=null;$("tmdr").hidden=true;$("tmchips").textContent="";return}
-  $("tmdr").hidden=tmPer!=="a";$("tmchw").hidden=tmPer==="w"||tmPer==="m";
+  if(!timeData){$("tmrange").textContent="";$("tmtotal").textContent=timeBusy?"読んでいます…":"まだ読めていません";tmView=null;$("tmdr").hidden=true;$("tmchips").textContent="";$("tmdiff").hidden=true;return}
+  $("tmdr").hidden=tmPer!=="a";$("tmchw").hidden=tmPer==="d"||tmPer==="w"||tmPer==="m";
   var R=tmRange(),fk=key(R.f),ek=key(R.e),n=Math.round((R.e-R.f)/86400000)+1,nc=timeData.cats.length;
   var tot=[],day=[],i,c;for(c=0;c<nc;c++){tot.push(0);day.push(null)}
   var f0=R.f.getTime();
@@ -1860,9 +1883,12 @@ function drawTime(){
   });
   if(tmPer==="a"){$("tmf").firstChild.textContent=fk.replace(/-/g,"/");$("tmt").firstChild.textContent=ek.replace(/-/g,"/");tmFk=fk;tmEk=ek}
   var all=tot.reduce(function(a,b){return a+b},0);
+  var P=tmPrev(),ptot=[],pall=0;for(c=0;c<nc;c++)ptot.push(0);
+  if(P)timeData.rows.forEach(function(r){if(r[0]<P.fk||r[0]>P.ek||!(r[1]>=0&&r[1]<nc)||!(r[2]>0))return;ptot[r[1]]+=r[2];pall+=r[2]});
   if(tmSel>=0&&!tot[tmSel])tmSel=-1;
   $("tmrange").textContent=R.lab+(tmSel>=0?"　"+timeData.cats[tmSel]:"");
   $("tmtotal").textContent=all?tmFmt(tmSel>=0?tot[tmSel]:all):"予定がありません";
+  $("tmdiff").hidden=!P||!(all||pall);if(P&&(all||pall))tmDiff($("tmdiff"),P.lab,tmSel>=0?tot[tmSel]:all,tmSel>=0?ptot[tmSel]:pall);
   var order=[];for(c=0;c<nc;c++)if(tot[c]>0)order.push(c);
   order.sort(function(a,b){return tot[b]-tot[a]});
   /* 円 */
@@ -1880,6 +1906,7 @@ function drawTime(){
   order.forEach(function(ci){
     var b=el("button","tmc");b.type="button";b.style.setProperty("--c",tmCol(ci));b.setAttribute("aria-pressed",tmSel===ci?"true":"false");
     b.appendChild(el("i"));b.appendChild(el("span","",timeData.cats[ci]));b.appendChild(el("small","",tmFmt(tot[ci])));b.appendChild(el("em","",(tot[ci]/all*100).toFixed(1)+"%"));
+    if(P){var u=el("u");tmDiff(u,P.lab,tot[ci],ptot[ci]);b.appendChild(u)}
     b.addEventListener("click",function(){tmPick(ci);$("tmbody").scrollTop=0});cards.appendChild(b);
   });
   /* ことがらのボタンの列（円のすぐ下。細い所を押さなくてよいように。2026-12-07s） */
