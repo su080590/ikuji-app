@@ -1,0 +1,14 @@
+{
+  "name": "週フォーカスカレンダー",
+  "short_name": "カレンダー",
+  "id": "./cal.html",
+  "start_url": "./cal.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f6",
+  "theme_color": "#f3f5f6",
+  "lang": "ja",
+  "icons": [
+    { "src": "cal-icon-180.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
