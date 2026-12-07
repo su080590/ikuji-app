@@ -178,6 +178,21 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 #calsh .cal{height:38px;font-size:14px}
 #calsh h2{font-size:15px;margin:0 0 12px}
 
+/* 先の見通しを、ことがらごとに見る／時間の全期間で日付をえらぶ（2026-12-07r）
+   ことがら：同じ1本の線のまま、左右のスワイプ（または下の ‹ ›）で1つを選ぶと、その節目だけこく、ほかはうすく残る */
+.rdi.dim{opacity:.26}
+.rdi.foc{color:var(--ink);font-weight:600}
+.rdi.foc .rdd{color:var(--ink)}
+.rdi.foc:before{content:"";flex:none;width:4px;border-radius:2px;background:var(--c);margin:1px -2px 1px -12px}
+.rdm.off .rdml{opacity:.3}
+.rdfoc button{flex:none;width:56px;font-size:22px;color:var(--ink)}
+.rdfoc button.lbl{flex:1;width:auto;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 12px;background:var(--rail);color:var(--ink)}
+.rdfoc button.lbl.on{background:var(--c);color:#fff}
+.tmdr{display:flex;align-items:center;gap:8px;padding:8px 12px 0;border-top:1px solid var(--line);background:var(--bg);font-size:13px;color:var(--muted)}
+.tmdr[hidden]{display:none}
+.tmdr input{flex:1;min-width:0;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px}
+.tmdr+.tmper{border-top:0}
+
 /* 1日の時間軸 */
 #dayv{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:5;padding-top:env(safe-area-inset-top)}
 #dayv[hidden]{display:none}
@@ -336,6 +351,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     <div class="rdh"><h1>先の見通し</h1><span id="rdst"></span></div>
     <div class="rdlg"><span><b>こい字</b>＝自分の節目</span><span>うすい字＝標準の節目</span><span><em class="rdg" style="font-style:normal">成長</em> ＝成長の目安</span></div>
     <div id="rdlist"></div>
+    <div class="tmper rdfoc" id="rdfoc"><button id="rdprev" aria-label="前のことがら">‹</button><button id="rdfl" class="lbl" aria-label="見ていることがら。押すと全体にもどる">全体</button><button id="rdnext" aria-label="次のことがら">›</button></div>
   </section>
   <section id="timev" aria-label="時間">
     <div class="rdh"><h1>時間</h1><span id="tmst"></span></div>
@@ -346,6 +362,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
       <div id="tmcards"></div>
       <p class="tmnote">カレンダーに入っていた時間です（今日まで）。終日の予定・リマインダーは数えません。重なった予定は、どちらも数えます。カードを押すと、そのことがらの積み上がりが出ます。線は、指でなぞれます。</p>
     </div>
+    <div class="tmdr" id="tmdr" hidden><input type="date" id="tmf" aria-label="はじまりの日"><span>から</span><input type="date" id="tmt" aria-label="おわりの日"></div>
     <div class="tmper" id="tmper"><button data-p="w">週</button><button data-p="m">月</button><button data-p="y">年</button><button data-p="a">全期間</button></div>
   </section>
   <nav id="tabs" role="tablist" aria-label="画面の切りかえ">
@@ -441,7 +458,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-07q";
+var VERSION="2026-12-07r";
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1612,7 +1629,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)setT
 setTimeout(checkVersion,4000);
 
 /* ---- 先の見通し（下のタブ。2026-12-07o）：「節目」シートの行を、月ごとに、たて1本の線にならべる。読むだけ ---- */
-var roadItems=null,roadAt=0,roadBusy=false;
+var roadItems=null,roadAt=0,roadBusy=false,roadCats=[],rdFocus="";
 function demoRoad(){
   var n=new Date(),m=function(k){var d=new Date(n.getFullYear(),n.getMonth()+k,1);return d.getFullYear()+"-"+pad(d.getMonth()+1)};
   return [
@@ -1631,19 +1648,21 @@ function demoRoad(){
 function drawRoad(){
   var box=$("rdlist");box.textContent="";
   if(!roadItems){box.appendChild(el("p","rdmsg",roadBusy?"読んでいます…":"まだ読めていません。"));return}
-  var n=new Date(),by={},rank={own:0,std:0,grow:1};
+  if(rdFocus&&rdCats().indexOf(rdFocus)<0)rdFocus="";
+  var n=new Date(),by={},rank={own:0,std:0,grow:1},foc=rdFocus,cnt=0,hit=function(x){return !foc||x.c===foc};
   roadItems.forEach(function(x){(by[x.ym]=by[x.ym]||[]).push(x)});
   var lastY=0;
   for(var k=0;k<13;k++){
     var d=new Date(n.getFullYear(),n.getMonth()+k,1),ym=d.getFullYear()+"-"+pad(d.getMonth()+1);
     if(d.getFullYear()!==lastY){lastY=d.getFullYear();box.appendChild(el("div","rdy",lastY+"年"))}
-    var row=el("div","rdm"+(k===0?" now":"")),ml=el("div","rdml",(d.getMonth()+1)+"月");
+    var row=el("div","rdm"+(k===0?" now":"")+(foc&&!(by[ym]||[]).some(hit)?" off":"")),ml=el("div","rdml",(d.getMonth()+1)+"月");
     if(k===0)ml.appendChild(el("span","rdnow","NOW"));
     var ln=el("div","rdln");ln.appendChild(el("i"));
     var it=el("div","rdit"),list=(by[ym]||[]).slice();
     list.sort(function(a,b){var da=a.day||(rank[a.kind]?99:0),db=b.day||(rank[b.kind]?99:0);return da-db||rank[a.kind]-rank[b.kind]});
     list.forEach(function(x){
-      var r=el("div","rdi "+x.kind);
+      var r=el("div","rdi "+x.kind+(foc?(hit(x)?" foc":" dim"):""));
+      if(foc&&hit(x)){cnt++;r.style.setProperty("--c",rdCol(foc))}
       if(x.kind==="grow"){r.appendChild(el("span","rdg","成長"));r.appendChild(el("span","",(x.label||(x.day?(d.getMonth()+1)+"/"+x.day:""))+(x.label||x.day?" ":"")+x.title))}
       else{r.appendChild(el("span","rdd",x.label||(x.day?(d.getMonth()+1)+"/"+x.day:(d.getMonth()+1)+"月")));r.appendChild(el("span","",x.title))}
       it.appendChild(r);
@@ -1651,18 +1670,40 @@ function drawRoad(){
     if(!list.length)it.appendChild(el("div","rdnone","—"));
     row.appendChild(ml);row.appendChild(ln);row.appendChild(it);box.appendChild(row);
   }
+  var fl=$("rdfl");fl.textContent=foc?foc+"（"+cnt+"）":"全体";fl.classList.toggle("on",!!foc);fl.style.setProperty("--c",foc?rdCol(foc):"transparent");
 }
+/* ことがら：今月から13か月の中に節目がある物だけ。並びと色は「時間」と同じ */
+function rdCats(){
+  var n=new Date(),lo=n.getFullYear()+"-"+pad(n.getMonth()+1),d=new Date(n.getFullYear(),n.getMonth()+12,1),hi=d.getFullYear()+"-"+pad(d.getMonth()+1),has={};
+  (roadItems||[]).forEach(function(x){if(x.ym>=lo&&x.ym<=hi&&x.c)has[x.c]=1});
+  return roadCats.filter(function(c){return has[c]});
+}
+function rdCol(c){var i=roadCats.indexOf(c);return c==="そのほか"||i<0?"#8e8e93":TMCOL[i%TMCOL.length]}
+function rdStep(k){
+  if(!roadItems)return;
+  var L=[""].concat(rdCats()),i=L.indexOf(rdFocus);if(i<0)i=0;
+  rdFocus=k===0?"":L[(i+k+L.length)%L.length];drawRoad();
+  var f=$("rdlist").querySelector(".rdi.foc");if(f)f.scrollIntoView({block:"center"});else $("rdlist").scrollTop=0;
+}
+$("rdprev").addEventListener("click",function(){rdStep(-1)});$("rdnext").addEventListener("click",function(){rdStep(1)});$("rdfl").addEventListener("click",function(){rdStep(0)});
+var rdsw=null;
+$("rdlist").addEventListener("touchstart",function(ev){var t=ev.touches[0];rdsw=ev.touches.length===1?{x:t.clientX,y:t.clientY}:null},{passive:true});
+$("rdlist").addEventListener("touchend",function(ev){
+  if(!rdsw)return;var t=ev.changedTouches[0],dx=t.clientX-rdsw.x,dy=t.clientY-rdsw.y;rdsw=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*2)rdStep(dx<0?1:-1);
+},{passive:true});
 function roadStatus(t){$("rdst").textContent=t||""}
 function loadRoad(force){
-  if(DEMO){roadItems=demoRoad();drawRoad();return}
+  if(DEMO){roadItems=demoRoad();roadCats=["簿記","仕事・転職","家族・おでかけ","育児・家事","そのほか"];roadItems.forEach(function(x){x.c=/面談|入社/.test(x.title)?"仕事・転職":/簿記/.test(x.title)?"簿記":/石垣/.test(x.title)?"家族・おでかけ":"育児・家事"});drawRoad();return}
   if(!token){$("tok").hidden=false;return}
   if(roadBusy||(!force&&roadItems&&Date.now()-roadAt<10*60*1000))return;
   roadBusy=true;if(!roadItems)drawRoad();roadStatus("読んでいます…");
   api({api:"calRoad"}).then(function(r){
     roadBusy=false;
     if(!r||!r.ok||!Array.isArray(r.items)){roadStatus((r&&r.message)||"読めませんでした");if(!roadItems)drawRoad();return}
-    roadItems=r.items.filter(function(x){return x&&/^\d{4}-\d{2}$/.test(x.ym)&&typeof x.title==="string"}).map(function(x){return {ym:x.ym,day:+x.day||0,label:String(x.label||""),kind:x.kind==="own"||x.kind==="grow"?x.kind:"std",title:x.title}});
-    roadAt=Date.now();set("cal_road",JSON.stringify({items:roadItems}));roadStatus("");drawRoad();
+    roadItems=r.items.filter(function(x){return x&&/^\d{4}-\d{2}$/.test(x.ym)&&typeof x.title==="string"}).map(function(x){return {ym:x.ym,day:+x.day||0,label:String(x.label||""),kind:x.kind==="own"||x.kind==="grow"?x.kind:"std",title:x.title,c:typeof x.cat==="string"?x.cat:""}});
+    roadCats=Array.isArray(r.cats)?r.cats.map(String):[];
+    roadAt=Date.now();set("cal_road",JSON.stringify({items:roadItems,cats:roadCats}));roadStatus("");drawRoad();
   }).catch(function(){roadBusy=false;roadStatus("読めませんでした（電波を確かめてください）");if(!roadItems)drawRoad()});
 }
 function showTab(t){ /* t：""＝カレンダー、"rd"＝先の見通し、"tm"＝時間（true は "rd"。2026-12-07p） */
@@ -1670,7 +1711,7 @@ function showTab(t){ /* t：""＝カレンダー、"rd"＝先の見通し、"tm"
   var app=$("app");app.classList.toggle("rd",t==="rd");app.classList.toggle("tm",t==="tm");
   $("tbcal").setAttribute("aria-selected",t===""?"true":"false");$("tbroad").setAttribute("aria-selected",t==="rd"?"true":"false");$("tbtime").setAttribute("aria-selected",t==="tm"?"true":"false");
   if(t==="rd"){
-    if(!roadItems&&!DEMO){try{var c=JSON.parse(get("cal_road")||"null");if(c&&Array.isArray(c.items))roadItems=c.items}catch(e){}}
+    if(!roadItems&&!DEMO){try{var c=JSON.parse(get("cal_road")||"null");if(c&&Array.isArray(c.items)){roadItems=c.items;roadCats=Array.isArray(c.cats)?c.cats:[]}}catch(e){}}
     drawRoad();loadRoad(false);
   }
   if(t==="tm"){
@@ -1685,7 +1726,7 @@ $("tbroad").addEventListener("click",function(){if($("app").classList.contains("
 $("tbtime").addEventListener("click",function(){if($("app").classList.contains("tm")){$("tmbody").scrollTop=0;loadTime(true)}else showTab("tm")});
 
 /* ---- 時間（下のタブ。2026-12-07p）：GAS が日ごと・ことがらごとに足した「分」を、期間でしぼって出す。読むだけ ---- */
-var timeData=null,timeAt=0,timeBusy=false,tmPer="w",tmSel=-1,tmPos=-1,tmView=null;
+var timeData=null,timeAt=0,timeBusy=false,tmPer="w",tmSel=-1,tmPos=-1,tmView=null,tmFrom="",tmTo="";
 var TMCOL=["#2f7fd6","#7c6bd6","#1d9e75","#d85a30","#d4537e","#b7791f","#0e9aa7","#6b8e23","#c2410c","#5b6ee1"];
 var SVGNS="http://www.w3.org/2000/svg";
 function sv(tag,a){var e=document.createElementNS(SVGNS,tag);for(var k in a)e.setAttribute(k,a[k]);return e}
@@ -1704,19 +1745,25 @@ function demoTime(){
   }
   return {cats:cats,rows:rows,today:key(t)};
 }
+function tmFirst(){return timeData.rows.length&&timeData.rows[0][0]<=timeData.today?timeData.rows[0][0]:timeData.today}
 function tmRange(){
   var t=ymd(timeData.today),f,e,lab;
   if(tmPer==="w"){f=addDays(t,-((t.getDay()+6)%7));e=addDays(f,6);lab="今週 "+(f.getMonth()+1)+"/"+f.getDate()+"〜"+(e.getMonth()+1)+"/"+e.getDate()}
   else if(tmPer==="m"){f=new Date(t.getFullYear(),t.getMonth(),1);e=new Date(t.getFullYear(),t.getMonth()+1,0);lab=t.getFullYear()+"年"+(t.getMonth()+1)+"月"}
   else if(tmPer==="y"){f=new Date(t.getFullYear(),0,1);e=new Date(t.getFullYear(),11,31);lab=t.getFullYear()+"年"}
-  else{f=timeData.rows.length?ymd(timeData.rows[0][0]):t;e=t;lab="全期間 "+f.getFullYear()+"/"+(f.getMonth()+1)+"〜"}
+  else{ /* 全期間。下の日付でえらんだ時は、その間だけ（データの最初の日〜今日の中で。2026-12-07r） */
+    var first=tmFirst(),a=tmFrom&&tmFrom>=first&&tmFrom<=timeData.today?tmFrom:first,b=tmTo&&tmTo>=a&&tmTo<=timeData.today?tmTo:timeData.today;
+    f=ymd(a);e=ymd(b);
+    lab=a!==first||b!==timeData.today?f.getFullYear()+"/"+(f.getMonth()+1)+"/"+f.getDate()+"〜"+e.getFullYear()+"/"+(e.getMonth()+1)+"/"+e.getDate():"全期間 "+f.getFullYear()+"/"+(f.getMonth()+1)+"〜";
+  }
   return {f:f,e:e,lab:lab};
 }
 function drawTime(){
   var cards=$("tmcards"),dn=$("tmdonut"),ch=$("tmchart");
   cards.textContent="";dn.textContent="";ch.textContent="";$("tmbub").hidden=true;
   [].forEach.call($("tmper").children,function(b){b.setAttribute("aria-pressed",b.getAttribute("data-p")===tmPer?"true":"false")});
-  if(!timeData){$("tmrange").textContent="";$("tmtotal").textContent=timeBusy?"読んでいます…":"まだ読めていません";tmView=null;return}
+  if(!timeData){$("tmrange").textContent="";$("tmtotal").textContent=timeBusy?"読んでいます…":"まだ読めていません";tmView=null;$("tmdr").hidden=true;return}
+  $("tmdr").hidden=tmPer!=="a";
   var R=tmRange(),fk=key(R.f),ek=key(R.e),n=Math.round((R.e-R.f)/86400000)+1,nc=timeData.cats.length;
   var tot=[],day=[],i,c;for(c=0;c<nc;c++){tot.push(0);day.push(null)}
   var f0=R.f.getTime();
@@ -1726,6 +1773,7 @@ function drawTime(){
     if(!day[r[1]]){day[r[1]]=[];for(var j=0;j<n;j++)day[r[1]].push(0)}
     var di=Math.round((ymd(r[0]).getTime()-f0)/86400000);if(di>=0&&di<n)day[r[1]][di]+=r[2];
   });
+  if(tmPer==="a"){var tf=$("tmf"),tt=$("tmt");tf.min=tt.min=tmFirst();tf.max=tt.max=timeData.today;tf.value=fk;tt.value=ek}
   var all=tot.reduce(function(a,b){return a+b},0);
   if(tmSel>=0&&!tot[tmSel])tmSel=-1;
   $("tmrange").textContent=R.lab+(tmSel>=0?"　"+timeData.cats[tmSel]:"");
@@ -1785,6 +1833,8 @@ function tmScrub(ev){
 }
 $("tmchart").addEventListener("pointerdown",tmScrub);$("tmchart").addEventListener("pointermove",tmScrub);
 $("tmper").addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;tmPer=b.getAttribute("data-p");tmPos=-1;drawTime()});
+$("tmf").addEventListener("change",function(){tmFrom=this.value;tmPos=-1;drawTime()});
+$("tmt").addEventListener("change",function(){tmTo=this.value;tmPos=-1;drawTime()});
 function loadTime(force){
   if(DEMO){timeData=demoTime();drawTime();return}
   if(!token){$("tok").hidden=false;return}
