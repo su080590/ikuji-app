@@ -58,6 +58,11 @@
   .talkRow .go { margin-top: 0; flex: 1; }
   .micSt { font-size: 12px; color: var(--mute); min-height: 17px; margin: 2px 2px 4px; }
   .micSt.on { color: #e5484d; font-weight: 600; }
+  /* 音のテスト（12-09f。2回目以降もマイクの音が届いているかを見る。分かったら消す） */
+  .lvRow { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .lvRow button { flex: none; font-size: 12px; padding: 6px 10px; border-radius: 14px; background: var(--pl); color: var(--p); }
+  .lvBar { flex: 1; height: 10px; border-radius: 5px; background: #eee; overflow: hidden; }
+  .lvBar i { display: block; height: 100%; width: 0; background: #2fb36b; transition: width .05s linear; }
   .micLog { font-size: 10px; color: #aaa; line-height: 1.4; margin-top: 4px; word-break: break-all; } /* マイクの中で起きたことの記録（12-09c。原因が分かったら消す） */
   .chatInRow { display: flex; gap: 6px; align-items: flex-end; }
   .chatInRow textarea { flex: 1; min-width: 0; }
@@ -542,6 +547,7 @@
         <div class="micSt" id="talkSt"></div>
         <textarea class="memo" id="talkIn" style="height:64px" placeholder="例：7時に起きた、7時半にミルク60／離乳食おかゆと豆腐"></textarea>
         <div class="micLog" id="talkMicLog"></div>
+        <div class="lvRow"><button type="button" id="lvBtn">音のテスト（5秒）</button><div class="lvBar"><i id="lvFill"></i></div></div>
         <div class="talkRow"><button class="micBtn" id="talkMic" aria-label="マイクで話す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button><button class="go" id="talkGo">送る</button></div>
         <div class="hint">マイクのボタンで話せます（使えないときは、キーボードのマイクで）。欄を押すと、キーボードで直せます。聞き返されたら、続けて答えられます。<br>ボタンで入れるときの時刻は、押して出る画面でえらべます（寝た・おしっこなどは長押し）。</div>
       </div>
@@ -584,7 +590,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-09e';
+  var VERSION = '2026-12-09f';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -990,6 +996,32 @@
     if (wait > 0) { m.late = true; micSay(st, '準備中…（すぐに聞き始めます）', true); m.wt = setTimeout(go, wait); }
     else go();
   }
+  // 音のテスト（12-09f）：聞き取りとは別に、マイクの音そのものが届いているかを5秒だけ見る。棒が動けば音は届いている
+  var lvN = 0;
+  $('lvBtn').addEventListener('click', function () {
+    var btn = this; if (btn.disabled) return;
+    var AC = window.AudioContext || window.webkitAudioContext, md = navigator.mediaDevices;
+    var t = { id: '音' + (++lvN), ev: [] }, max = 0, ctx = null, st = null, raf = 0, t0 = Date.now();
+    function log(x) { t.ev.push(x); var e = $('talkMicLog'); if (e) e.textContent = (e.textContent ? e.textContent + ' ／ ' : '') + t.id + '：' + x; }
+    if (!AC || !md || !md.getUserMedia) { log('できない'); return; }
+    try { ctx = new AC(); if (ctx.resume) ctx.resume(); } catch (e) { log('AudioContext×'); return; }
+    btn.disabled = true; btn.textContent = '聞いています…';
+    function end(msg) {
+      cancelAnimationFrame(raf); try { st && st.getTracks().forEach(function (x) { x.stop(); }); } catch (e) {} try { ctx.close(); } catch (e) {}
+      $('lvFill').style.width = '0'; btn.disabled = false; btn.textContent = '音のテスト（5秒）'; log(msg);
+    }
+    md.getUserMedia({ audio: true }).then(function (ms) {
+      st = ms; var src = ctx.createMediaStreamSource(ms), an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
+      var buf = new Uint8Array(an.fftSize);
+      (function loop() {
+        an.getByteTimeDomainData(buf); var sum = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
+        var rms = Math.sqrt(sum / buf.length); if (rms > max) max = rms;
+        $('lvFill').style.width = Math.min(100, Math.round(rms * 400)) + '%';
+        if (Date.now() - t0 > 5000) { end('最大' + max.toFixed(3) + (max < 0.003 ? '（無音）' : '')); return; }
+        raf = requestAnimationFrame(loop);
+      })();
+    }, function (e) { end('つかめず:' + (e && e.name)); });
+  });
   function talkMic() { micStart($('talkIn'), $('talkMic'), $('talkSt'), talkFocus); }
   $('talkBtn').addEventListener('click', function () {
     if (busy) return;
