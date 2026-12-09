@@ -303,13 +303,6 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 .sh button{flex:none;padding:0 16px}
 #sq{flex:1;min-width:0;height:46px;padding:0 16px;border:0;border-radius:23px;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.10),0 0 0 .5px var(--line);font-size:16px;-webkit-appearance:none;appearance:none}
 #sq:focus{outline:2px solid var(--accent);outline-offset:0}
-/* 検索のマイク（2026-12-09a）：欄の右はし。押したらマイクで聞いて、欄に入れる。欄を押したらキーボード */
-.sqw{flex:1;min-width:0;position:relative;display:flex}
-.sqw #sq{padding-right:50px}
-#smic{position:absolute;right:4px;top:4px;width:38px;height:38px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--muted)}
-#smic svg{width:22px;height:22px}
-#smic.on{background:#e5484d;color:#fff;animation:smicP 1.2s ease-in-out infinite}
-@keyframes smicP{50%{box-shadow:0 0 0 6px rgba(229,72,77,.25)}}
 #scals{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 12px 2px;border-top:1px solid var(--line);background:var(--bg);flex:none}
 #scals::-webkit-scrollbar{display:none}
 #scals .cal[aria-pressed="false"]{text-decoration:none}
@@ -441,7 +434,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     <div id="scals" aria-label="カレンダーでしぼる"></div>
     <div class="sh">
       <button id="sback" class="cap">‹ 月へ</button>
-      <div class="sqw"><input id="sq" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="タイトル・場所・メモでさがす" aria-label="さがす言葉"><button id="smic" type="button" aria-label="マイクでさがす"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button></div>
+      <input id="sq" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="さがす" aria-label="さがす言葉">
     </div>
   </section>
 
@@ -519,7 +512,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-09a";
+var VERSION="2026-12-09b"; /* 2026-12-09b：検索のマイク（09a）は外した。ページの聞き取りは、iPhone のホーム画面のアプリで1回しか動かないため。話すのはキーボードのマイクで */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1697,53 +1690,8 @@ if(window.visualViewport){(function(){
   vv.addEventListener("resize",fix);vv.addEventListener("scroll",fix);
   $("sq").addEventListener("blur",function(){setTimeout(fix,300)});
 })()}
-$("sback").addEventListener("click",function(){smicStop();sBack=null;$("srch").hidden=true;$("sq").blur()});
+$("sback").addEventListener("click",function(){sBack=null;$("srch").hidden=true;$("sq").blur()});
 $("sq").addEventListener("input",function(){sOpen={};renderSearch()});
-/* 検索のマイク（2026-12-09a。ねんねミルク 2026-12-09e と同じやり方）：押すたびに聞き取りの物を作り直し、前の物は手を離す。
-   2回目からは、聞き始める前にマイクを一度つかんで放す（iPhone で、2回目から音が無音で届くことがあるため）。8秒たっても文が来なければ止める。
-   使えない時は、欄にカーソルを入れて、キーボードのマイクにする */
-var SR=window.SpeechRecognition||window.webkitSpeechRecognition,srNg=!SR,smic=null,srOld=null,srUsed=false,SQPH="タイトル・場所・メモでさがす";
-function smicEnd(m,msg){
-  if(!m||smic!==m)return;smic=null;clearTimeout(m.dog);$("smic").classList.remove("on");
-  try{m.r.abort()}catch(e){}
-  $("sq").placeholder=SQPH;if(msg)toast(msg);
-}
-function smicStop(){if(smic)smicEnd(smic)}
-function smicKb(msg){if(msg)toast(msg);try{$("sq").focus()}catch(e){}}
-$("smic").addEventListener("click",function(){
-  if(smic){smicStop();return}
-  if(srNg){smicKb("キーボードのマイクで話してください");return}
-  try{$("sq").blur()}catch(e){}
-  if(srOld){var o=srOld;srOld=null;["onresult","onerror","onend"].forEach(function(k){try{o[k]=null}catch(e){}});try{o.abort()}catch(e){}}
-  var r;try{r=new SR();r.lang="ja-JP";r.interimResults=true;r.continuous=false;r.maxAlternatives=1}catch(e){srNg=true;smicKb("キーボードのマイクで話してください");return}
-  srOld=r;
-  var m={r:r,got:false,dog:0,late:false},base=$("sq").value.trim();smic=m;
-  $("smic").classList.add("on");$("sq").placeholder="準備中…";
-  r.onresult=function(e){
-    if(smic!==m)return;var t="",fin=false;for(var i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true}
-    m.got=true;clearTimeout(m.dog);$("sq").value=(base?base+" ":"")+t.replace(/[。、．，]+$/,"");sOpen={};renderSearch();
-    if(fin){addRecent($("sq").value);try{r.stop()}catch(er){}}
-  };
-  r.onerror=function(e){
-    if(smic!==m)return;var er=e&&e.error;
-    if(er==="not-allowed"&&m.late){smicEnd(m,"もう一度マイクを押してください");return}
-    if(er==="not-allowed"||er==="service-not-allowed"||er==="audio-capture"){srNg=true;smicEnd(m);smicKb("この画面ではマイクが使えませんでした。キーボードのマイクで話してください");return}
-    if(er==="aborted")return;
-    smicEnd(m,er==="no-speech"?"聞こえませんでした。もう一度マイクを押してください":"うまく聞けませんでした。もう一度マイクを押してください");
-  };
-  r.onend=function(){if(smic===m)smicEnd(m)};
-  m.dog=setTimeout(function(){if(smic!==m||m.got)return;smicEnd(m,"聞き取れませんでした。もう一度マイクを押してください")},window.__srWait||8000);
-  function begin(){
-    if(smic!==m)return;
-    try{r.start();$("sq").placeholder="聞いています…（話し終わると止まります）"}
-    catch(e){smicEnd(m,"うまく聞けませんでした。もう一度マイクを押してください")}
-  }
-  var md=navigator.mediaDevices;
-  if(!srUsed||!md||!md.getUserMedia){srUsed=true;begin();return}
-  m.late=true;
-  md.getUserMedia({audio:true}).then(function(ms){try{ms.getTracks().forEach(function(t){t.stop()})}catch(e){}setTimeout(begin,300)},function(){begin()});
-});
-$("sq").addEventListener("focus",function(){smicStop()}); /* 欄を押したら、キーボードで */
 $("sq").addEventListener("keydown",function(ev){if(ev.key==="Enter"){addRecent($("sq").value);$("sq").blur()}});
 
 /* ---- 合言葉 ---- */
@@ -1857,7 +1805,7 @@ function loadRoad(force){
   }).catch(function(){roadBusy=false;roadStatus("読めませんでした（電波を確かめてください）");if(!roadItems)drawRoad()});
 }
 function showTab(t){ /* t：""＝カレンダー、"rd"＝先の見通し、"tm"＝時間（true は "rd"。2026-12-07p） */
-  if(t===true)t="rd";t=t||"";$("calsh").hidden=true;$("dpk").hidden=true;try{smicStop()}catch(e){}
+  if(t===true)t="rd";t=t||"";$("calsh").hidden=true;$("dpk").hidden=true;
   var app=$("app");app.classList.toggle("rd",t==="rd");app.classList.toggle("tm",t==="tm");
   $("tbcal").setAttribute("aria-selected",t===""?"true":"false");$("tbroad").setAttribute("aria-selected",t==="rd"?"true":"false");$("tbtime").setAttribute("aria-selected",t==="tm"?"true":"false");
   if(t==="rd"){
