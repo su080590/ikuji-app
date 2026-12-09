@@ -49,24 +49,8 @@
   .fcNote { font-size: 11px; color: var(--mute); margin-top: 3px; }
   .top .seg button { font-size: 12px; padding: 5px 9px; }
   /* しゃべって入れる（12-06a）：ボタンの下の入口と、入力の画面 */
-  /* 声で入れる（12-09a）：押したらマイク。聞いている間は赤い丸 */
-  .micBtn { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--pl); color: var(--p); }
-  .micBtn svg { width: 22px; height: 22px; }
-  .micBtn.on { background: #e5484d; color: #fff; animation: micPulse 1.2s ease-in-out infinite; }
-  @keyframes micPulse { 50% { box-shadow: 0 0 0 6px rgba(229,72,77,.25); } }
   .talkRow { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
   .talkRow .go { margin-top: 0; flex: 1; }
-  .micSt { font-size: 12px; color: var(--mute); min-height: 17px; margin: 2px 2px 4px; }
-  .micSt.on { color: #e5484d; font-weight: 600; }
-  /* 音のテスト（12-09f。2回目以降もマイクの音が届いているかを見る。分かったら消す） */
-  .lvRow { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
-  .lvRow button { flex: none; font-size: 12px; padding: 6px 10px; border-radius: 14px; background: var(--pl); color: var(--p); }
-  .lvBar { flex: 1; height: 10px; border-radius: 5px; background: #eee; overflow: hidden; }
-  .lvBar i { display: block; height: 100%; width: 0; background: #2fb36b; transition: width .05s linear; }
-  .micLog { font-size: 10px; color: #aaa; line-height: 1.4; margin-top: 4px; word-break: break-all; } /* マイクの中で起きたことの記録（12-09c。原因が分かったら消す） */
-  .chatInRow { display: flex; gap: 6px; align-items: flex-end; }
-  .chatInRow textarea { flex: 1; min-width: 0; }
-  .chatInRow .micBtn { width: 40px; height: 40px; margin-bottom: 6px; }
   .talkLog { max-height: 150px; overflow-y: auto; margin-bottom: 6px; }
   .talkLog .tk { font-size: 14px; line-height: 1.45; padding: 6px 10px; border-radius: 12px; margin: 4px 0; max-width: 88%; width: fit-content; white-space: pre-wrap; }
   .talkLog .tk.me { margin-left: auto; background: var(--p); color: #fff; }
@@ -455,8 +439,7 @@
     <div class="chatBox" id="chatScroll"><button class="more" id="ntMore" hidden>前のお知らせを見る</button><div id="ntBox"><div class="card" id="ntLoad">読み込み中…</div></div></div>
     <div class="chat">
       <div class="ch"><div class="seg" id="askMode"><button data-m="ask" class="on">Claude に聞く</button><button data-m="maint">こうしてや</button></div><span id="askHint">返事は毎時53分ごろ</span></div>
-      <div class="micSt" id="chatSt" hidden></div>
-      <div class="chatInRow"><textarea id="chatIn" placeholder="例：先週より夜寝てる？"></textarea><button class="micBtn" id="chatMic" aria-label="マイクで話す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button></div><div class="micLog" id="chatMicLog"></div>
+      <textarea id="chatIn" placeholder="例：先週より夜寝てる？"></textarea>
       <div class="cq"><button data-q="先週とくらべて、夜の睡眠はどう？">夜の睡眠</button><button data-q="この1週間のミルクと母乳の様子を教えて">ミルク</button><button id="kzBtn">今週の気づき</button><button class="on" id="chatGo" style="margin-left:auto;padding:7px 16px">送る</button></div>
     </div>
   </div>
@@ -544,12 +527,8 @@
       </div>
       <div id="p-しゃべる" class="panel" hidden>
         <div class="talkLog" id="talkLog"></div>
-        <div class="micSt" id="talkSt"></div>
-        <textarea class="memo" id="talkIn" style="height:64px" placeholder="例：7時に起きた、7時半にミルク60／離乳食おかゆと豆腐"></textarea>
-        <div class="micLog" id="talkMicLog"></div>
-        <div class="lvRow"><button type="button" id="lvBtn">音のテスト（5秒）</button><div class="lvBar"><i id="lvFill"></i></div></div>
-        <div class="talkRow"><button class="micBtn" id="talkMic" aria-label="マイクで話す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button><button class="go" id="talkGo">送る</button></div>
-        <div class="hint">マイクのボタンで話せます（使えないときは、キーボードのマイクで）。欄を押すと、キーボードで直せます。聞き返されたら、続けて答えられます。<br>ボタンで入れるときの時刻は、押して出る画面でえらべます（寝た・おしっこなどは長押し）。</div>
+        <textarea class="memo" id="talkIn" enterkeyhint="send" style="height:64px"></textarea>
+        <button class="go" id="talkGo">送る</button>
       </div>
       <div id="p-メモ" class="panel" hidden>
         <textarea class="memo" id="memoIn" placeholder="なんでもメモ（様子、気づいたこと、測ったものなど）"></textarea>
@@ -590,7 +569,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-09f';
+  var VERSION = '2026-12-09g';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -893,7 +872,6 @@
   // 記録の中身は下からせり上がる画面に
   var PTITLE = { 'ミルク': 'ミルクの量', '母乳': '母乳', '離乳食': '離乳食', 'うんち': 'うんちの様子（えらばなくてもOK）', '買った': '買ったもの', 'のこり': 'のこりの設定', 'いつ': '時刻をえらぶ', 'しゃべる': 'しゃべって入れる', '体重': '体重', '身長': '身長・頭囲', 'メモ': 'メモ' };
   function closePanels() {
-    try { micStop(); } catch (e) {}
     show('panelBg', false);
     document.querySelectorAll('.panel').forEach(function (p) { p.hidden = true; });
     document.querySelectorAll('#kinds button').forEach(function (b) { b.classList.remove('on'); });
@@ -924,124 +902,22 @@
   var talkPrev = '', talkN = 0;
   function talkAdd(cls, t) { var d = document.createElement('div'); d.className = 'tk ' + cls; d.textContent = t; var box = $('talkLog'); box.appendChild(d); box.scrollTop = box.scrollHeight; }
   function talkFocus() { try { $('talkIn').focus(); } catch (e) {} }
-  // 声で入れる（12-09a）：押したらマイク（ページの聞き取り）。使えない iPhone（ホーム画面のアプリなど）では、欄にカーソルを入れてキーボードのマイクにする
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, srNg = !SR, mic = null;
-  // iPhone では、2回目からマイクの印は付くのに、文が来ないまま止まる（12-09a・09b の実機。使い回しでも直らなかった）。
-  // 12-09c：毎回作り直し、前の物は abort して手を離す／文が決まったら自分で stop する／見張り8秒／起きたことを小さく画面に残す（原因さがし）
-  // 12-09d：3回目から、マイクは動くのに音が無音で届いた（すぐ続けて押した時）。前の回が終わってから少し間を置いて聞き始める
-  // 12-09e：間をあけても直らなかった（09d の実機）。2回目からは、聞き始める前にマイクを一度つかんで放し、音の通り道を作り直す（getUserMedia）
-  var srOld = null, srSeq = 0, srLogs = [], srLastEnd = 0, srGap = 0, srUsed = false;
-  function micLog(m, ev, noT) {
-    if (!m) return; m.ev.push(ev + (noT ? '' : ((Date.now() - m.t0) / 1000).toFixed(1)));
-    var t = srLogs.map(function (x) { return x.id + '回目：' + x.ev.join(' '); }).join(' ／ ');
-    ['talkMicLog', 'chatMicLog'].forEach(function (id) { var e = $(id); if (e) e.textContent = t; });
-  }
-  function micEnd(m, keep) { // m の聞き取りを終わりにする（画面の印も消す）
-    if (!m || mic !== m) return;
-    mic = null; clearTimeout(m.dog); clearTimeout(m.wt); m.btn.classList.remove('on'); srLastEnd = Date.now();
-    try { m.r.abort(); } catch (e) {}
-    if (!keep) micSay(m.st, '', false);
-  }
-  function micStop() { if (mic) micEnd(mic); }
-  function micSay(st, t, on) { if (!st) return; st.textContent = t || ''; st.classList.toggle('on', !!on); st.hidden = !t; }
-  function micNg(m, st, fallback) { srNg = true; micEnd(m, true); micSay(st, 'この画面ではマイクが使えませんでした。欄を押して、キーボードのマイクで話してください', false); fallback(); }
-  // box：文を入れる欄、btn：マイクのボタン、st：案内の行。fallback：使えないときの動き。もう聞いていれば止める
-  function micStart(box, btn, st, fallback) {
-    if (mic) { var same = mic.box === box; micStop(); if (same) return; }
-    if (srNg) { micSay(st, '欄を押して、キーボードのマイクで話してください', false); fallback(); return; }
-    // 前の聞き取りの物は、手を離してから捨てる
-    if (srOld) { var o = srOld; srOld = null; ['onresult', 'onerror', 'onend', 'onstart', 'onaudiostart', 'onsoundstart', 'onspeechstart', 'onspeechend', 'onaudioend'].forEach(function (k) { try { o[k] = null; } catch (e) {} }); try { o.abort(); } catch (e) {} }
-    var r;
-    try { r = new SR(); r.lang = 'ja-JP'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1; } catch (e) { micNg(null, st, fallback); return; }
-    srOld = r;
-    var m = { r: r, box: box, btn: btn, st: st, base: box.value.trim(), got: false, id: ++srSeq, dog: 0, wt: 0, ev: [], t0: Date.now(), late: false };
-    srLogs.push(m); if (srLogs.length > 3) srLogs.shift();
-    mic = m;
-    ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'soundend', 'audioend'].forEach(function (k) { r['on' + k] = function () { micLog(m, k.replace('start', '始').replace('end', '終')); }; });
-    r.onresult = function (e) {
-      var t = '', fin = false; for (var i = 0; i < e.results.length; i++) { t += e.results[i][0].transcript; if (e.results[i].isFinal) fin = true; }
-      micLog(m, fin ? '文決' : '文'); if (mic !== m) return;
-      m.got = true; clearTimeout(m.dog); box.value = (m.base ? m.base + ' ' : '') + t;
-      if (fin) { try { r.stop(); } catch (er) {} } // 文が決まったら、自分で止めて手を離す
-    };
-    r.onerror = function (e) {
-      var er = e && e.error; micLog(m, 'エラー:' + er);
-      if (mic !== m) return;
-      if (er === 'not-allowed' && m.late) { micEnd(m, true); micSay(st, 'もう一度マイクを押してください', false); return; } // 待ってから始めた時に断られたら、次は押した時にすぐ始める
-      if (er === 'not-allowed' || er === 'service-not-allowed' || er === 'audio-capture') { micNg(m, st, fallback); return; }
-      if (er === 'aborted') return;
-      micEnd(m, true); micSay(st, er === 'no-speech' ? '聞こえませんでした。もう一度マイクを押してください' : 'うまく聞けませんでした。もう一度マイクを押してください', false);
-    };
-    r.onend = function () { micLog(m, '終わり'); srLastEnd = Date.now(); if (mic === m) micEnd(m); };
-    // 見張り：8秒たっても文が来なければ止める（iPhone で止まったままになるのを防ぐ）。止まった後は、次の間を長くする
-    function go() {
-      if (mic !== m) return;
-      m.dog = setTimeout(function () { if (mic !== m || m.got) return; micLog(m, '見張り'); micEnd(m, true); micSay(st, '聞き取れませんでした。少し待ってから、もう一度マイクを押してください（だめなら、欄を押してキーボードのマイクで）', false); }, window.__srWait || 8000);
-      var md = navigator.mediaDevices;
-      if (!srUsed || !md || !md.getUserMedia) { srUsed = true; begin(); return; }
-      m.late = true; micLog(m, 'つかむ'); micSay(st, '準備中…（すぐに聞き始めます）', true);
-      md.getUserMedia({ audio: true }).then(function (ms) {
-        micLog(m, '放す'); try { ms.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
-        setTimeout(begin, 300);
-      }, function (e) { micLog(m, 'つかめず:' + (e && e.name)); begin(); });
-    }
-    function begin() {
-      if (mic !== m) return;
-      try { r.start(); micLog(m, '押'); micSay(st, '聞いています…（話し終わると止まります）', true); }
-      catch (e) { micLog(m, '例外:' + (e && e.name)); clearTimeout(m.dog); mic = null; btn.classList.remove('on'); srLastEnd = Date.now(); micSay(st, 'うまく聞けませんでした。もう一度マイクを押してください', false); }
-    }
-    var gap = srLastEnd ? Date.now() - srLastEnd : -1, wait = gap >= 0 ? Math.max(0, (window.__srGap != null ? window.__srGap : srGap) - gap) : 0;
-    if (gap >= 0) micLog(m, '（前から' + (gap / 1000).toFixed(1) + '秒）', true);
-    btn.classList.add('on');
-    if (wait > 0) { m.late = true; micSay(st, '準備中…（すぐに聞き始めます）', true); m.wt = setTimeout(go, wait); }
-    else go();
-  }
-  // 音のテスト（12-09f）：聞き取りとは別に、マイクの音そのものが届いているかを5秒だけ見る。棒が動けば音は届いている
-  var lvN = 0;
-  $('lvBtn').addEventListener('click', function () {
-    var btn = this; if (btn.disabled) return;
-    var AC = window.AudioContext || window.webkitAudioContext, md = navigator.mediaDevices;
-    var t = { id: '音' + (++lvN), ev: [] }, max = 0, ctx = null, st = null, raf = 0, t0 = Date.now();
-    function log(x) { t.ev.push(x); var e = $('talkMicLog'); if (e) e.textContent = (e.textContent ? e.textContent + ' ／ ' : '') + t.id + '：' + x; }
-    if (!AC || !md || !md.getUserMedia) { log('できない'); return; }
-    try { ctx = new AC(); if (ctx.resume) ctx.resume(); } catch (e) { log('AudioContext×'); return; }
-    btn.disabled = true; btn.textContent = '聞いています…';
-    function end(msg) {
-      cancelAnimationFrame(raf); try { st && st.getTracks().forEach(function (x) { x.stop(); }); } catch (e) {} try { ctx.close(); } catch (e) {}
-      $('lvFill').style.width = '0'; btn.disabled = false; btn.textContent = '音のテスト（5秒）'; log(msg);
-    }
-    md.getUserMedia({ audio: true }).then(function (ms) {
-      st = ms; var src = ctx.createMediaStreamSource(ms), an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
-      var buf = new Uint8Array(an.fftSize);
-      (function loop() {
-        an.getByteTimeDomainData(buf); var sum = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
-        var rms = Math.sqrt(sum / buf.length); if (rms > max) max = rms;
-        $('lvFill').style.width = Math.min(100, Math.round(rms * 400)) + '%';
-        if (Date.now() - t0 > 5000) { end('最大' + max.toFixed(3) + (max < 0.003 ? '（無音）' : '')); return; }
-        raf = requestAnimationFrame(loop);
-      })();
-    }, function (e) { end('つかめず:' + (e && e.name)); });
-  });
-  function talkMic() { micStart($('talkIn'), $('talkMic'), $('talkSt'), talkFocus); }
   $('talkBtn').addEventListener('click', function () {
     if (busy) return;
-    talkPrev = ''; talkN = 0; $('talkLog').innerHTML = ''; $('talkIn').value = ''; micSay($('talkSt'), '', false);
-    openPanel('しゃべる'); talkMic();
+    talkPrev = ''; talkN = 0; $('talkLog').innerHTML = ''; $('talkIn').value = '';
+    openPanel('しゃべる'); talkFocus(); // 欄にカーソル。話すのはキーボードのマイクで（12-09g。ページの聞き取りは iPhone のホーム画面のアプリで1回しか動かないのでやめた）
   });
-  $('talkMic').addEventListener('click', talkMic);
-  $('talkIn').addEventListener('focus', function () { if (mic && mic.box === this) micStop(); }); // 欄を押したら、キーボードで直す
-  $('chatMic').addEventListener('click', function () { micStart($('chatIn'), $('chatMic'), $('chatSt'), function () { try { $('chatIn').focus(); } catch (e) {} }); });
-  $('chatIn').addEventListener('focus', function () { if (mic && mic.box === this) micStop(); });
+  // 確定（送信）キーで送る。日本語の変換中の確定は送らない（12-09g）
+  $('talkIn').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); $('talkGo').click(); } });
   hap($('talkBtn'));
   $('talkGo').addEventListener('click', function () {
-    micStop();
     var t = $('talkIn').value.trim();
     if (!t || busy) return;
     talkN++; talkAdd('me', t); $('talkIn').value = ''; setBusy(true);
     post({ token: token, who: getWho(), text: t, prev: talkPrev, loop: true, n: talkN }).then(function (res) {
       setBusy(false);
       talkAdd('ai', String(res.reply || res.message || '返事がありませんでした。'));
-      if (res.retry) { talkPrev = String(res.carry || ''); if (!$('panelBg').hidden) talkMic(); } // 聞き返し：マイクをまた入れる（使えなければ欄にカーソル。12-09a）
+      if (res.retry) { talkPrev = String(res.carry || ''); talkFocus(); } // 聞き返し：欄にカーソルのまま、続けて答える
       else { talkPrev = ''; talkN = 0; refresh(function () { loadStock(); }); if (curTab === 'tl') loadDay(); } // 記録が入ったので、上のまとめと「のこり」を読み直す
     }).catch(function () { setBusy(false); talkN--; talkAdd('ai', '送れませんでした。電波を確かめて、もう一度送ってください。'); $('talkIn').value = t; });
   });
@@ -1643,7 +1519,7 @@
       say(req.maint ? '「こうしてや」に残したで。直すかどうかは、Claude のチャットで相談してな。' : res.message, false);
     }, function () { setBusy(false); });
   }
-  $('chatGo').addEventListener('click', function () { micStop(); ask($('chatIn').value); });
+  $('chatGo').addEventListener('click', function () { ask($('chatIn').value); });
   document.querySelectorAll('.cq [data-q]').forEach(function (b) { b.addEventListener('click', function () { $('chatIn').value = b.getAttribute('data-q'); $('chatIn').focus(); }); });
 
   // ===== たよろか：区や都のリンク集（「リンク」シート）。前に読んだ分を覚えておいて、すぐ出す =====
