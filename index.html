@@ -299,6 +299,8 @@
   #editBg .row > span.lb { width: 3.2em; color: #666; flex: none; }
   #editBg input[type=date], #editBg input[type=time], #editBg select { font-size: 16px; padding: 7px 8px; }
   #editBg input.wide2 { flex: 1; min-width: 0; }
+  /* 文字を打つ間は、下のタブの帯と丸いボタンを隠す（キーボードの上に乗るため。12-09h） */
+  body.kbOn .bar, body.kbOn .fab { display: none; }
 </style></head>
 <body>
   <div class="card" id="tokenCard" hidden>
@@ -569,7 +571,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-09g';
+  var VERSION = '2026-12-09h';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -1684,6 +1686,10 @@
     var p = curTab === 'gr' ? loadGraph().then(loadStats) : Promise.resolve();
     p.then(loadNotices).then(function () { if (curTab === 'rec') return loadStock(); });
   }, 120000); // つけとこの予想も2分おきに取り直す（もう1台で入れた記録が予想に出なかったため。11-13b）
+  // 文字を打つ間（欄にカーソルがある間）は body に kbOn を付ける。キーボードを閉じたら外す（12-09h）
+  function isTypeEl(el) { if (!el || !el.tagName) return false; var t = el.tagName; if (t === 'TEXTAREA') return true; if (t !== 'INPUT') return false; var ty = (el.type || 'text').toLowerCase(); return !/^(button|submit|checkbox|radio|range|file|color|reset|image)$/.test(ty); }
+  document.addEventListener('focusin', function (e) { if (isTypeEl(e.target)) document.body.classList.add('kbOn'); });
+  document.addEventListener('focusout', function () { setTimeout(function () { if (!isTypeEl(document.activeElement)) document.body.classList.remove('kbOn'); }, 50); });
   if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
 </script>
 </body></html>
