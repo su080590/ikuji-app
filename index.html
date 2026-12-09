@@ -584,7 +584,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-09c';
+  var VERSION = '2026-12-09d';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -922,15 +922,16 @@
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition, srNg = !SR, mic = null;
   // iPhone では、2回目からマイクの印は付くのに、文が来ないまま止まる（12-09a・09b の実機。使い回しでも直らなかった）。
   // 12-09c：毎回作り直し、前の物は abort して手を離す／文が決まったら自分で stop する／見張り8秒／起きたことを小さく画面に残す（原因さがし）
-  var srOld = null, srSeq = 0, srLogs = [];
-  function micLog(m, ev) {
-    if (!m) return; m.ev.push(ev + (m.t0 ? '' + ((Date.now() - m.t0) / 1000).toFixed(1) : ''));
+  // 12-09d：3回目から、マイクは動くのに音が無音で届いた（すぐ続けて押した時）。前の回が終わってから少し間を置いて聞き始める
+  var srOld = null, srSeq = 0, srLogs = [], srLastEnd = 0, srGap = 1500;
+  function micLog(m, ev, noT) {
+    if (!m) return; m.ev.push(ev + (noT ? '' : ((Date.now() - m.t0) / 1000).toFixed(1)));
     var t = srLogs.map(function (x) { return x.id + '回目：' + x.ev.join(' '); }).join(' ／ ');
     ['talkMicLog', 'chatMicLog'].forEach(function (id) { var e = $(id); if (e) e.textContent = t; });
   }
   function micEnd(m, keep) { // m の聞き取りを終わりにする（画面の印も消す）
     if (!m || mic !== m) return;
-    mic = null; clearTimeout(m.dog); m.btn.classList.remove('on');
+    mic = null; clearTimeout(m.dog); clearTimeout(m.wt); m.btn.classList.remove('on'); srLastEnd = Date.now();
     try { m.r.abort(); } catch (e) {}
     if (!keep) micSay(m.st, '', false);
   }
@@ -946,7 +947,7 @@
     var r;
     try { r = new SR(); r.lang = 'ja-JP'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1; } catch (e) { micNg(null, st, fallback); return; }
     srOld = r;
-    var m = { r: r, box: box, btn: btn, st: st, base: box.value.trim(), got: false, id: ++srSeq, dog: 0, ev: [], t0: Date.now() };
+    var m = { r: r, box: box, btn: btn, st: st, base: box.value.trim(), got: false, id: ++srSeq, dog: 0, wt: 0, ev: [], t0: Date.now(), late: false };
     srLogs.push(m); if (srLogs.length > 3) srLogs.shift();
     mic = m;
     ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'soundend', 'audioend'].forEach(function (k) { r['on' + k] = function () { micLog(m, k.replace('start', '始').replace('end', '終')); }; });
@@ -959,15 +960,24 @@
     r.onerror = function (e) {
       var er = e && e.error; micLog(m, 'エラー:' + er);
       if (mic !== m) return;
+      if (er === 'not-allowed' && m.late) { micEnd(m, true); micSay(st, 'もう一度マイクを押してください', false); return; } // 待ってから始めた時に断られたら、次は押した時にすぐ始める
       if (er === 'not-allowed' || er === 'service-not-allowed' || er === 'audio-capture') { micNg(m, st, fallback); return; }
       if (er === 'aborted') return;
       micEnd(m, true); micSay(st, er === 'no-speech' ? '聞こえませんでした。もう一度マイクを押してください' : 'うまく聞けませんでした。もう一度マイクを押してください', false);
     };
-    r.onend = function () { micLog(m, '終わり'); if (mic === m) micEnd(m); };
-    // 見張り：8秒たっても文が来なければ止める（iPhone で止まったままになるのを防ぐ）
-    m.dog = setTimeout(function () { if (mic !== m || m.got) return; micLog(m, '見張り'); micEnd(m, true); micSay(st, '聞き取れませんでした。もう一度マイクを押してください（だめなら、欄を押してキーボードのマイクで）', false); }, window.__srWait || 8000);
-    try { r.start(); micLog(m, '押'); btn.classList.add('on'); micSay(st, '聞いています…（話し終わると止まります）', true); }
-    catch (e) { micLog(m, '例外:' + (e && e.name)); clearTimeout(m.dog); mic = null; micSay(st, 'うまく聞けませんでした。もう一度マイクを押してください', false); }
+    r.onend = function () { micLog(m, '終わり'); srLastEnd = Date.now(); if (mic === m) micEnd(m); };
+    // 見張り：8秒たっても文が来なければ止める（iPhone で止まったままになるのを防ぐ）。止まった後は、次の間を長くする
+    function go() {
+      if (mic !== m) return;
+      m.dog = setTimeout(function () { if (mic !== m || m.got) return; micLog(m, '見張り'); srGap = 3000; micEnd(m, true); micSay(st, '聞き取れませんでした。少し待ってから、もう一度マイクを押してください（だめなら、欄を押してキーボードのマイクで）', false); }, window.__srWait || 8000);
+      try { r.start(); micLog(m, '押'); micSay(st, '聞いています…（話し終わると止まります）', true); }
+      catch (e) { micLog(m, '例外:' + (e && e.name)); clearTimeout(m.dog); mic = null; btn.classList.remove('on'); srLastEnd = Date.now(); micSay(st, 'うまく聞けませんでした。もう一度マイクを押してください', false); }
+    }
+    var gap = srLastEnd ? Date.now() - srLastEnd : -1, wait = gap >= 0 ? Math.max(0, (window.__srGap != null ? window.__srGap : srGap) - gap) : 0;
+    if (gap >= 0) micLog(m, '（前から' + (gap / 1000).toFixed(1) + '秒）', true);
+    btn.classList.add('on');
+    if (wait > 0) { m.late = true; micSay(st, '準備中…（すぐに聞き始めます）', true); m.wt = setTimeout(go, wait); }
+    else go();
   }
   function talkMic() { micStart($('talkIn'), $('talkMic'), $('talkSt'), talkFocus); }
   $('talkBtn').addEventListener('click', function () {
