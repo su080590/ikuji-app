@@ -301,6 +301,12 @@
   #editBg input.wide2 { flex: 1; min-width: 0; }
   /* 文字を打つ間は、下のタブの帯と丸いボタンを隠す（キーボードの上に乗るため。12-09h） */
   body.kbOn .bar, body.kbOn .fab { display: none; }
+  /* しゃべろで打つ間は、カードをキーボードのすぐ上にくっつける。top と height は JS で見える範囲に合わせる（12-09i） */
+  body.kbAi #viewAi { position: fixed; left: 10px; right: 10px; z-index: 16; background: #f4f3f9; }
+  /* 欄の右下の角を引いて大きくする（12-09i。iPhone は resize が効かないので自前） */
+  .chat .taWrap { position: relative; }
+  .chat .grip { position: absolute; right: 1px; bottom: 4px; width: 30px; height: 30px; touch-action: none; cursor: ns-resize; }
+  .chat .grip::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 10px; height: 10px; background: linear-gradient(135deg, transparent 50%, #b9b6cc 50%); border-bottom-right-radius: 3px; }
 </style></head>
 <body>
   <div class="card" id="tokenCard" hidden>
@@ -441,7 +447,7 @@
     <div class="chatBox" id="chatScroll"><button class="more" id="ntMore" hidden>前のお知らせを見る</button><div id="ntBox"><div class="card" id="ntLoad">読み込み中…</div></div></div>
     <div class="chat">
       <div class="ch"><div class="seg" id="askMode"><button data-m="ask" class="on">Claude に聞く</button><button data-m="maint">こうしてや</button></div><span id="askHint">返事は毎時53分ごろ</span></div>
-      <textarea id="chatIn" placeholder="例：先週より夜寝てる？"></textarea>
+      <div class="taWrap"><textarea id="chatIn" placeholder="例：先週より夜寝てる？"></textarea><span class="grip" id="chatGrip"></span></div>
       <div class="cq"><button data-q="先週とくらべて、夜の睡眠はどう？">夜の睡眠</button><button data-q="この1週間のミルクと母乳の様子を教えて">ミルク</button><button id="kzBtn">今週の気づき</button><button class="on" id="chatGo" style="margin-left:auto;padding:7px 16px">送る</button></div>
     </div>
   </div>
@@ -571,7 +577,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-09h';
+  var VERSION = '2026-12-09i';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -995,7 +1001,7 @@
   document.addEventListener('touchstart', function (e) {
     var t = e.touches[0], el = e.target;
     sBar = !!(el.closest && el.closest('.bar'));
-    sOk = sBar || !(el.closest && el.closest('.car, .carNav, svg, .wheel, .sheetBg, .fab, input, textarea'));
+    sOk = sBar || !(el.closest && el.closest('.car, .carNav, svg, .wheel, .sheetBg, .fab, input, textarea, .grip'));
     sx = t.clientX; sy = t.clientY;
   }, { passive: true });
   document.addEventListener('touchend', function (e) {
@@ -1511,7 +1517,7 @@
     if (askMode === 'maint') req.maint = true;
     setBusy(true);
     call('apiAsk', req, function (res) {
-      setBusy(false); $('chatIn').value = '';
+      setBusy(false); $('chatIn').value = ''; $('chatIn').style.height = '';
       if (nData) {
         if (res.qa) nData.qa = res.qa;
         if (res.maint) nData.maint = res.maint;
@@ -1688,8 +1694,34 @@
   }, 120000); // つけとこの予想も2分おきに取り直す（もう1台で入れた記録が予想に出なかったため。11-13b）
   // 文字を打つ間（欄にカーソルがある間）は body に kbOn を付ける。キーボードを閉じたら外す（12-09h）
   function isTypeEl(el) { if (!el || !el.tagName) return false; var t = el.tagName; if (t === 'TEXTAREA') return true; if (t !== 'INPUT') return false; var ty = (el.type || 'text').toLowerCase(); return !/^(button|submit|checkbox|radio|range|file|color|reset|image)$/.test(ty); }
-  document.addEventListener('focusin', function (e) { if (isTypeEl(e.target)) document.body.classList.add('kbOn'); });
-  document.addEventListener('focusout', function () { setTimeout(function () { if (!isTypeEl(document.activeElement)) document.body.classList.remove('kbOn'); }, 50); });
+  document.addEventListener('focusin', function (e) { if (isTypeEl(e.target)) document.body.classList.add('kbOn'); kbAiFit(); });
+  document.addEventListener('focusout', function () { setTimeout(function () { if (!isTypeEl(document.activeElement)) document.body.classList.remove('kbOn'); kbAiFit(); }, 50); });
+  // しゃべろで打つ間：カード（と吹き出し）を、見えている範囲（visualViewport）の下にくっつける。吹き出しは下の位置をたもつ（12-09i。予想。実機で確かめる）
+  var satProbe = null;
+  function satPx() { try { if (!satProbe) { satProbe = document.createElement('div'); satProbe.style.cssText = 'position:fixed;top:0;left:-9999px;padding-top:env(safe-area-inset-top)'; document.body.appendChild(satProbe); } return parseFloat(getComputedStyle(satProbe).paddingTop) || 0; } catch (e) { return 0; } }
+  function kbAiFit() {
+    var b = document.body, v = $('viewAi'), vv = window.visualViewport, cs = $('chatScroll');
+    var on = !!vv && b.classList.contains('kbOn') && curTab === 'ai' && v.contains(document.activeElement);
+    if (!on) { if (b.classList.contains('kbAi')) { b.classList.remove('kbAi'); v.style.top = ''; v.style.height = ''; } return; }
+    var fb = cs.scrollHeight - cs.scrollTop - cs.clientHeight, pad = satPx() + 8;
+    b.classList.add('kbAi');
+    v.style.top = (vv.offsetTop + pad) + 'px';
+    v.style.height = Math.max(160, vv.height - pad - 6) + 'px';
+    cs.scrollTop = Math.max(0, cs.scrollHeight - cs.clientHeight - fb);
+  }
+  if (window.visualViewport) { visualViewport.addEventListener('resize', kbAiFit); visualViewport.addEventListener('scroll', kbAiFit); }
+  // 欄の右下の角：下へ引くと高くなる、上へ引くと低くなる。指でさわってもキーボードは閉じない（12-09i）
+  (function () {
+    var g = $('chatGrip'), ta = $('chatIn'), y0 = null, h0 = 0;
+    function start(y) { y0 = y; h0 = ta.offsetHeight; }
+    function move(y) { if (y0 === null) return; var max = Math.max(52, Math.round($('viewAi').clientHeight * 0.6)); ta.style.height = Math.min(max, Math.max(52, h0 + y - y0)) + 'px'; }
+    g.addEventListener('touchstart', function (e) { start(e.touches[0].clientY); e.preventDefault(); }, { passive: false });
+    g.addEventListener('touchmove', function (e) { move(e.touches[0].clientY); e.preventDefault(); }, { passive: false });
+    g.addEventListener('touchend', function () { y0 = null; });
+    g.addEventListener('mousedown', function (e) { start(e.clientY); e.preventDefault(); });
+    document.addEventListener('mousemove', function (e) { if (y0 !== null) move(e.clientY); });
+    document.addEventListener('mouseup', function () { y0 = null; });
+  })();
   if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
 </script>
 </body></html>
