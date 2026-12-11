@@ -302,6 +302,14 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 #srch.kb .sh{padding-bottom:8px}
 .sh button{flex:none;padding:0 16px}
 #sq{flex:1;min-width:0;height:46px;padding:0 16px;border:0;border-radius:23px;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.10),0 0 0 .5px var(--line);font-size:16px;-webkit-appearance:none;appearance:none}
+/* 検索の声のボタン（2026-12-11b）：押す＝録音、もう一度＝止めて文字に（ねんねミルクの Apps Script で Gemini）。ねんねミルクの合言葉がある端末だけ出す */
+.sqw{position:relative;flex:1;min-width:0;display:flex}
+.sqw #sq{padding-right:48px}
+#smic{position:absolute;right:4px;top:4px;width:38px;height:38px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--muted)}
+#smic svg{width:22px;height:22px}
+#smic.on{background:#e5484d;color:#fff;animation:smicP 1.2s ease-in-out infinite}
+#smic.wait{opacity:.4;pointer-events:none}
+@keyframes smicP{50%{box-shadow:0 0 0 6px rgba(229,72,77,.25)}}
 #sq:focus{outline:2px solid var(--accent);outline-offset:0}
 #scals{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 12px 2px;border-top:1px solid var(--line);background:var(--bg);flex:none}
 #scals::-webkit-scrollbar{display:none}
@@ -434,7 +442,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     <div id="scals" aria-label="カレンダーでしぼる"></div>
     <div class="sh">
       <button id="sback" class="cap">‹ 月へ</button>
-      <input id="sq" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="さがす" aria-label="さがす言葉">
+      <div class="sqw"><input id="sq" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="さがす" aria-label="さがす言葉"><button id="smic" type="button" aria-label="声でさがす" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button></div>
     </div>
   </section>
 
@@ -513,7 +521,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-11a"; /* 2026-12-11a：アイコンのバッジに今日の日付（設定のボタンでオン。通知の許可が要る。変わるのは開いた時）。09b：検索のマイクは外した */
+var VERSION="2026-12-11b"; /* 2026-12-11b：検索に声のボタン（録音 → Gemini。ページの聞き取りは使わない）。11a：アイコンのバッジに今日の日付。09b：検索のマイク（ページの聞き取り）は外した */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1691,7 +1699,45 @@ if(window.visualViewport){(function(){
   vv.addEventListener("resize",fix);vv.addEventListener("scroll",fix);
   $("sq").addEventListener("blur",function(){setTimeout(fix,300)});
 })()}
-$("sback").addEventListener("click",function(){sBack=null;$("srch").hidden=true;$("sq").blur()});
+$("sback").addEventListener("click",function(){smicCancel();sBack=null;$("srch").hidden=true;$("sq").blur()});
+
+/* ---- 検索の声（2026-12-11b）：録音（getUserMedia＋MediaRecorder）→ ねんねミルクの Apps Script の apiStt（Gemini）→ 検索欄に入れてさがす。
+   ページの聞き取り（SpeechRecognition）は使わない（ホーム画面のアプリで1回使うとマイクが無音になる。12-09）。録音だけなら何回でもできる（12-11 実機）。
+   合言葉は、同じ端末のねんねミルクのもの（ikuji_token）を使う。無い端末ではボタンを出さない。60秒で自動で止める ---- */
+var IKUJI_URL="https://script.google.com/macros/s/AKfycbzGFIJO4Mi0BiY3XpKq0QYqAdasIsh5ALWYEMcolzfIJnBp51ls0iEI-5EQp0q4G4K4Fg/exec",smic=null;
+function smicOK(){return !!(get("ikuji_token")&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)}
+function smicMime(){var c=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/aac"];for(var i=0;i<c.length;i++){try{if(MediaRecorder.isTypeSupported(c[i]))return c[i]}catch(e){}}return ""}
+function smicOff(v){clearInterval(v.tm);try{v.st.getTracks().forEach(function(t){t.stop()})}catch(e){}$("smic").classList.remove("on");$("smic").setAttribute("aria-label","声でさがす")}
+function smicStop(){if(!smic)return;var v=smic;smic=null;try{v.rec.stop()}catch(e){}smicOff(v)}
+function smicCancel(){if(!smic)return;var v=smic;smic=null;v.drop=true;try{v.rec.stop()}catch(e){}smicOff(v)}
+$("smic").hidden=!smicOK();
+$("smic").addEventListener("click",function(){
+  if(smic){smicStop();return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    if(smic){st.getTracks().forEach(function(t){t.stop()});return}
+    var mt=smicMime(),rec;
+    try{rec=mt?new MediaRecorder(st,{mimeType:mt}):new MediaRecorder(st)}catch(e){st.getTracks().forEach(function(t){t.stop()});toast("録音を始められませんでした");return}
+    var v={st:st,rec:rec,ch:[],t0:Date.now(),drop:false,tm:0};smic=v;
+    rec.ondataavailable=function(e){if(e.data&&e.data.size)v.ch.push(e.data)};
+    rec.onstop=function(){
+      if(v.drop||!v.ch.length||Date.now()-v.t0<400)return;
+      var blob=new Blob(v.ch,{type:rec.mimeType||mt||"audio/mp4"}),fr=new FileReader(),b=$("smic");
+      b.classList.add("wait");
+      fr.onload=function(){
+        var body={api:"apiStt",token:get("ikuji_token"),audio:String(fr.result||"").replace(/^data:[^,]*,/,""),mime:blob.type,ctx:"cal"};
+        fetch(IKUJI_URL,{method:"POST",body:JSON.stringify(body),redirect:"follow"}).then(function(r){return r.json()}).then(function(res){
+          b.classList.remove("wait");
+          var t=res&&res.ok?String(res.text||"").trim():"";
+          if(t){$("sq").value=t;sOpen={};renderSearch()}else toast(res&&!res.ok?(res.message||"文字にできませんでした"):"聞き取れませんでした");
+        }).catch(function(){b.classList.remove("wait");toast("送れませんでした（電波を確認してください）")});
+      };
+      fr.onerror=function(){b.classList.remove("wait");toast("録音を読めませんでした")};
+      fr.readAsDataURL(blob);
+    };
+    rec.start();$("smic").classList.add("on");$("smic").setAttribute("aria-label","止める");
+    v.tm=setInterval(function(){if(Date.now()-v.t0>60000)smicStop()},1000);
+  }).catch(function(){toast("マイクが使えません（iPhone の設定でマイクを許可してください）")});
+});
 $("sq").addEventListener("input",function(){sOpen={};renderSearch()});
 $("sq").addEventListener("keydown",function(ev){if(ev.key==="Enter"){addRecent($("sq").value);$("sq").blur()}});
 
