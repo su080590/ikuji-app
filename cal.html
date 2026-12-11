@@ -307,9 +307,15 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 .sqw #sq{padding-right:48px}
 #smic{position:absolute;right:4px;top:4px;width:38px;height:38px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--muted)}
 #smic svg{width:22px;height:22px}
-#smic.on{background:#e5484d;color:#fff;animation:smicP 1.2s ease-in-out infinite}
-#smic.wait{opacity:.4;pointer-events:none}
-@keyframes smicP{50%{box-shadow:0 0 0 6px rgba(229,72,77,.25)}}
+/* 話している間（2026-12-11c。Claude のように）：欄のかわりに ✕・声で動く波・時間・✓ */
+.svr{flex:1;min-width:0;height:46px;display:flex;align-items:center;gap:8px;padding:0 6px;border-radius:23px;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.10),0 0 0 .5px var(--line)}
+.svr .vx,.svr .vok{flex:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;display:grid;place-items:center}
+.svr .vx{background:var(--bg);color:var(--muted)}.svr .vok{background:var(--accent);color:#fff}
+.svr .vx svg,.svr .vok svg{width:18px;height:18px}
+.svr .vw{flex:1;min-width:0;height:28px;display:flex;align-items:center;justify-content:flex-end;gap:3px;overflow:hidden}
+.svr .vw i{flex:none;width:3px;height:3px;border-radius:2px;background:var(--accent);transition:height .08s linear}
+.svr .vt{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.svr .vwait{flex:1;font-size:14px;color:var(--muted);padding-left:10px}
 #sq:focus{outline:2px solid var(--accent);outline-offset:0}
 #scals{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 12px 2px;border-top:1px solid var(--line);background:var(--bg);flex:none}
 #scals::-webkit-scrollbar{display:none}
@@ -521,7 +527,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-11b"; /* 2026-12-11b：検索に声のボタン（録音 → Gemini。ページの聞き取りは使わない）。11a：アイコンのバッジに今日の日付。09b：検索のマイク（ページの聞き取り）は外した */
+var VERSION="2026-12-11c"; /* 2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1701,43 +1707,63 @@ if(window.visualViewport){(function(){
 })()}
 $("sback").addEventListener("click",function(){smicCancel();sBack=null;$("srch").hidden=true;$("sq").blur()});
 
-/* ---- 検索の声（2026-12-11b）：録音（getUserMedia＋MediaRecorder）→ ねんねミルクの Apps Script の apiStt（Gemini）→ 検索欄に入れてさがす。
+/* ---- 検索の声（2026-12-11b、見た目は 11c）：録音（getUserMedia＋MediaRecorder）→ ねんねミルクの Apps Script の apiStt（Gemini）→ 検索欄に入れてさがす。
    ページの聞き取り（SpeechRecognition）は使わない（ホーム画面のアプリで1回使うとマイクが無音になる。12-09）。録音だけなら何回でもできる（12-11 実機）。
-   合言葉は、同じ端末のねんねミルクのもの（ikuji_token）を使う。無い端末ではボタンを出さない。60秒で自動で止める ---- */
+   話している間は、欄のかわりに「✕・声で動く波・時間・✓」（Claude のように）。声がほとんど入っていない録音は送らない（無音でも Gemini が文を作るため）。
+   合言葉は、同じ端末のねんねミルクのもの（ikuji_token）を使う。無い端末ではボタンを出さない。60秒で自動で ✓ ---- */
 var IKUJI_URL="https://script.google.com/macros/s/AKfycbzGFIJO4Mi0BiY3XpKq0QYqAdasIsh5ALWYEMcolzfIJnBp51ls0iEI-5EQp0q4G4K4Fg/exec",smic=null;
+var SVX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',SVOK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function smicOK(){return !!(get("ikuji_token")&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)}
 function smicMime(){var c=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/aac"];for(var i=0;i<c.length;i++){try{if(MediaRecorder.isTypeSupported(c[i]))return c[i]}catch(e){}}return ""}
-function smicOff(v){clearInterval(v.tm);try{v.st.getTracks().forEach(function(t){t.stop()})}catch(e){}$("smic").classList.remove("on");$("smic").setAttribute("aria-label","声でさがす")}
-function smicStop(){if(!smic)return;var v=smic;smic=null;try{v.rec.stop()}catch(e){}smicOff(v)}
-function smicCancel(){if(!smic)return;var v=smic;smic=null;v.drop=true;try{v.rec.stop()}catch(e){}smicOff(v)}
+function smicEnd(v){clearInterval(v.tm);cancelAnimationFrame(v.raf);try{v.st.getTracks().forEach(function(t){t.stop()})}catch(e){}try{v.ac&&v.ac.close()}catch(e){}}
+function smicDone(v){if(v.box&&v.box.parentNode)v.box.parentNode.removeChild(v.box);$("sq").style.display="";$("smic").style.display=""}
+function smicMsg(v,t){v.box.innerHTML='<span class="vwait"></span>';v.box.firstChild.textContent=t;setTimeout(function(){smicDone(v)},2200)}
+function smicStop(){if(!smic)return;var v=smic;smic=null;try{v.rec.stop()}catch(e){smicEnd(v);smicDone(v)}}
+function smicCancel(){if(!smic)return;var v=smic;smic=null;v.drop=true;try{v.rec.stop()}catch(e){smicEnd(v);smicDone(v)}}
 $("smic").hidden=!smicOK();
 $("smic").addEventListener("click",function(){
-  if(smic){smicStop();return}
+  if(smic)return;
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
     if(smic){st.getTracks().forEach(function(t){t.stop()});return}
     var mt=smicMime(),rec;
     try{rec=mt?new MediaRecorder(st,{mimeType:mt}):new MediaRecorder(st)}catch(e){st.getTracks().forEach(function(t){t.stop()});toast("録音を始められませんでした");return}
-    var v={st:st,rec:rec,ch:[],t0:Date.now(),drop:false,tm:0};smic=v;
+    var v={st:st,rec:rec,ch:[],t0:Date.now(),drop:false,tm:0,raf:0,peak:0,ac:null,an:null,bars:[]};smic=v;
+    var box=document.createElement("div");box.className="svr";
+    box.innerHTML='<button type="button" class="vx" aria-label="取り消す">'+SVX+'</button><div class="vw"></div><span class="vt">0:00</span><button type="button" class="vok" aria-label="さがす">'+SVOK+'</button>';
+    var w=box.querySelector(".vw");for(var i=0;i<36;i++){var bi=document.createElement("i");w.appendChild(bi);v.bars.push(bi)}
+    box.querySelector(".vx").addEventListener("click",smicCancel);box.querySelector(".vok").addEventListener("click",smicStop);
+    v.box=box;$("sq").parentNode.insertBefore(box,$("sq"));$("sq").style.display="none";$("smic").style.display="none";
+    try{v.ac=new(window.AudioContext||window.webkitAudioContext)();if(v.ac.state==="suspended")v.ac.resume();v.an=v.ac.createAnalyser();v.an.fftSize=1024;v.ac.createMediaStreamSource(st).connect(v.an)}catch(e){v.an=null}
+    var buf=v.an?new Float32Array(v.an.fftSize):null,last=0;
+    (function tick(now){
+      if(v.an&&now-last>70){last=now;v.an.getFloatTimeDomainData(buf);var sum=0,pk=0;for(var j=0;j<buf.length;j++){var x=buf[j];sum+=x*x;if(x<0)x=-x;if(x>pk)pk=x}
+        if(pk>v.peak)v.peak=pk;var lv=Math.min(1,Math.sqrt(sum/buf.length)*7);
+        for(var k=0;k<v.bars.length-1;k++)v.bars[k].style.height=v.bars[k+1].style.height;v.bars[v.bars.length-1].style.height=Math.round(3+lv*23)+"px"}
+      v.raf=requestAnimationFrame(tick);
+    })(0);
     rec.ondataavailable=function(e){if(e.data&&e.data.size)v.ch.push(e.data)};
     rec.onstop=function(){
-      if(v.drop||!v.ch.length||Date.now()-v.t0<400)return;
-      var blob=new Blob(v.ch,{type:rec.mimeType||mt||"audio/mp4"}),fr=new FileReader(),b=$("smic");
-      b.classList.add("wait");
+      smicEnd(v);
+      if(v.drop){smicDone(v);return}
+      if(!v.ch.length||Date.now()-v.t0<500||(v.an&&v.peak<0.03)){smicMsg(v,"声が聞こえませんでした");return}
+      box.innerHTML='<span class="vwait">文字にしています…</span>';
+      var blob=new Blob(v.ch,{type:rec.mimeType||mt||"audio/mp4"}),fr=new FileReader();
       fr.onload=function(){
         var body={api:"apiStt",token:get("ikuji_token"),audio:String(fr.result||"").replace(/^data:[^,]*,/,""),mime:blob.type,ctx:"cal"};
-        fetch(IKUJI_URL,{method:"POST",body:JSON.stringify(body),redirect:"follow"}).then(function(r){return r.json()}).then(function(res){
-          b.classList.remove("wait");
-          var t=res&&res.ok?String(res.text||"").trim():"";
-          if(t){$("sq").value=t;sOpen={};renderSearch()}else toast(res&&!res.ok?(res.message||"文字にできませんでした"):"聞き取れませんでした");
-        }).catch(function(){b.classList.remove("wait");toast("送れませんでした（電波を確認してください）")});
+        var ac=window.AbortController?new AbortController():null,tmo=ac?setTimeout(function(){ac.abort()},40000):0;
+        fetch(IKUJI_URL,{method:"POST",body:JSON.stringify(body),redirect:"follow",signal:ac?ac.signal:undefined}).then(function(r){return r.json()}).then(function(res){
+          clearTimeout(tmo);var t=res&&res.ok?String(res.text||"").trim():"";
+          if(t){smicDone(v);$("sq").value=t;sOpen={};renderSearch()}else smicMsg(v,res&&!res.ok?(res.message||"文字にできませんでした"):"聞き取れませんでした");
+        }).catch(function(){clearTimeout(tmo);smicMsg(v,"文字にできませんでした（時間切れか電波）")});
       };
-      fr.onerror=function(){b.classList.remove("wait");toast("録音を読めませんでした")};
+      fr.onerror=function(){smicMsg(v,"録音を読めませんでした")};
       fr.readAsDataURL(blob);
     };
-    rec.start();$("smic").classList.add("on");$("smic").setAttribute("aria-label","止める");
-    v.tm=setInterval(function(){if(Date.now()-v.t0>60000)smicStop()},1000);
+    rec.start();
+    v.tm=setInterval(function(){var sec=Math.floor((Date.now()-v.t0)/1000),t=box.querySelector(".vt");if(t)t.textContent=Math.floor(sec/60)+":"+("0"+sec%60).slice(-2);if(sec>=60)smicStop()},250);
   }).catch(function(){toast("マイクが使えません（iPhone の設定でマイクを許可してください）")});
 });
+
 $("sq").addEventListener("input",function(){sOpen={};renderSearch()});
 $("sq").addEventListener("keydown",function(ev){if(ev.key==="Enter"){addRecent($("sq").value);$("sq").blur()}});
 
