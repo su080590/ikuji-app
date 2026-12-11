@@ -481,6 +481,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     <p class="cfm">iPhone の予定は、ショートカット「予定を送る」が送ります（決まった時刻・背面タップなど）。届くと、この画面は自分で読み直します。うまく届かないときは、下から手で動かせます（ショートカットのアプリに切り替わります）。↻ の長押しでも同じです。</p>
     <a class="act sub" id="runsc" href="#">ショートカットを開いて取り込む</a>
     <button class="act sub" id="tokreset">合言葉を入れ直す</button>
+    <div id="bdgbox" hidden><button class="act sub" id="bdgon" type="button"></button></div>
     <p class="cfm" id="ver" style="margin-top:10px;text-align:right"></p>
   </div>
   <div id="sheet" hidden>
@@ -512,7 +513,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-09b"; /* 2026-12-09b：検索のマイク（09a）は外した。ページの聞き取りは、iPhone のホーム画面のアプリで1回しか動かないため。話すのはキーボードのマイクで */
+var VERSION="2026-12-11a"; /* 2026-12-11a：アイコンのバッジに今日の日付（設定のボタンでオン。通知の許可が要る。変わるのは開いた時）。09b：検索のマイクは外した */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1092,7 +1093,7 @@ function drawImport(list){
   });
 }
 function openCfg(){
-  closeSheet();$("calsh").hidden=true;renderCfg();tallInfo();cfMsg("");$("cfg").hidden=false;
+  closeSheet();$("calsh").hidden=true;renderCfg();tallInfo();bdgDraw();cfMsg("");$("cfg").hidden=false;
   var box=$("cfi");box.textContent="";
   if(DEMO){drawImport([{kind:"予定",name:"家族",on:true,share:"共有",label:"",count:61,last:"2026-11-28 07:10"}]);return}
   box.appendChild(el("p","cfm","読み込み中…"));
@@ -1724,6 +1725,32 @@ function checkVersion(){
   }).catch(function(){});
 }
 document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(checkVersion,2500)});
+
+/* ---- アイコンのバッジに今日の日付（2026-12-11a）
+   ホーム画面のアプリだけ。iPhone は通知の許可がないとバッジを出さない（通知は送らない）。
+   cal_badge="1" の時だけ出す。開いた時・見えるようになった時・10分ごとに今日の日にちを入れ直す。色は iPhone が決める（赤） ---- */
+function badgeOK(){return !!(navigator.setAppBadge&&window.Notification)}
+function badgeOn(){return badgeOK()&&get("cal_badge")==="1"&&Notification.permission==="granted"}
+function badge(){
+  if(!badgeOK())return;
+  try{
+    if(badgeOn())navigator.setAppBadge(new Date().getDate()).catch(function(){});
+    else if(get("cal_badge")==="0"&&navigator.clearAppBadge)navigator.clearAppBadge().catch(function(){});
+  }catch(e){}
+}
+function bdgDraw(){$("bdgbox").hidden=!badgeOK();if(badgeOK())$("bdgon").textContent=badgeOn()?"アイコンの日付を消す":"アイコンに日付を出す"}
+$("bdgon").addEventListener("click",function(){
+  if(badgeOn()){set("cal_badge","0");badge();bdgDraw();return}
+  try{
+    Notification.requestPermission().then(function(p){
+      if(p==="granted"){set("cal_badge","1");badge()}else cfMsg("許可されませんでした（iPhone の設定 → 通知 から変えられます）");
+      bdgDraw();
+    }).catch(function(){cfMsg("許可を聞けませんでした")});
+  }catch(e){cfMsg("許可を聞けませんでした")}
+});
+document.addEventListener("visibilitychange",function(){if(!document.hidden)badge()});
+setInterval(badge,600000);
+badge();
 setTimeout(checkVersion,4000);
 
 /* ---- 先の見通し（下のタブ。2026-12-07o）：「節目」シートの行を、月ごとに、たて1本の線にならべる。読むだけ ---- */
