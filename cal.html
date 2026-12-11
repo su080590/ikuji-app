@@ -178,7 +178,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 #bar{padding:6px 12px 6px}
 #bar .cap,#bar .capg{height:40px;border-radius:20px;font-size:15px}
 #bar .cap{padding:0 16px 0 12px;gap:8px;min-width:0}
-#bar .capg button,#bar .capg a{height:40px;min-width:46px}
+#bar .capg button,#bar .capg a{height:40px;min-width:42px;padding:0 7px;white-space:nowrap}
 #caldots{display:inline-flex;gap:3px;align-items:center}
 #caldots i{width:8px;height:8px;border-radius:50%;background:var(--c)}
 #calbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw}
@@ -281,6 +281,12 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 #ngrip::after{content:"";width:36px;height:4px;border-radius:2px;background:var(--accent)}
 #nbar{padding:8px 12px;border-top:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:6px}
 #nbar[hidden]{display:none}
+#app>#nbar{border-top:0;border-bottom:1px solid var(--line)}
+.day.nsel{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+#nblkm{position:absolute;left:1px;right:1px;border-radius:5px;background:color-mix(in srgb,var(--accent) 30%,var(--surface));box-shadow:inset 3px 0 0 var(--accent);touch-action:none;padding:0 2px 0 5px;font-size:10px;line-height:14px;font-weight:700;color:var(--accent);z-index:6;overflow:visible;white-space:nowrap}
+#ngripm{position:absolute;left:0;right:0;bottom:-12px;height:20px;touch-action:none;display:flex;align-items:flex-start;justify-content:center;padding-top:4px}
+#ngripm::after{content:"";width:22px;height:3px;border-radius:2px;background:var(--accent)}
+#weeks .day{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .nr{display:flex;gap:8px;align-items:center}
 .nr b{flex:1;font-size:15px;color:var(--accent)}
 .nr label{display:flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap}
@@ -316,6 +322,13 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 .svr .vw i{flex:none;width:3px;height:3px;border-radius:2px;background:var(--accent);transition:height .08s linear}
 .svr .vt{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .svr .vwait{flex:1;font-size:14px;color:var(--muted);padding-left:10px}
+.ntw{position:relative;flex:1;min-width:0;display:flex}
+.nr .ntw input[type=text]{padding-right:40px}
+#nmic{position:absolute;right:2px;top:2px;width:34px;height:34px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--muted)}
+#nmic svg{width:20px;height:20px}
+.ntw .svr{height:38px;border-radius:19px;padding:0 3px;gap:6px}
+.ntw .svr .vx,.ntw .svr .vok{width:30px;height:30px}
+.ntw .svr .vw{height:24px}
 #sq:focus{outline:2px solid var(--accent);outline-offset:0}
 #scals{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 12px 2px;border-top:1px solid var(--line);background:var(--bg);flex:none}
 #scals::-webkit-scrollbar{display:none}
@@ -397,7 +410,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
   <footer id="bar">
     <div class="nav">
       <button id="calbtn" class="cap" aria-haspopup="dialog" aria-label="表示するカレンダーを選ぶ"><span id="caldots" aria-hidden="true"></span><span id="calbl">カレンダー</span></button>
-      <span class="capg"><a id="home" href="./index.html" aria-label="育児記録にもどる">育児</a><button id="find" aria-label="予定をさがす"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button><button id="reload" aria-label="予定を読み直す"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button></span>
+      <span class="capg"><button id="nplus" type="button" aria-label="予定を足す（声で）"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><a id="home" href="./index.html" aria-label="育児記録にもどる">育児</a><button id="find" aria-label="予定をさがす"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button><button id="reload" aria-label="予定を読み直す"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button></span>
     </div>
     <button id="today" hidden tabindex="-1" aria-hidden="true">今日</button>
   </footer>
@@ -433,7 +446,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     <div id="nbar" hidden>
       <div class="nr"><b id="ntime"></b><label><input type="checkbox" id="nall">終日</label><button id="ncancel" type="button">やめる</button></div>
       <div class="nr" id="nendr" hidden><label for="nend">いつまで</label><input type="date" id="nend" aria-label="終わりの日"><span id="ndays"></span></div>
-      <div class="nr"><input type="text" id="nttl" maxlength="80" placeholder="タイトル" aria-label="タイトル" autocomplete="off"><a id="nadd" href="#">カレンダーに追加</a></div>
+      <div class="nr"><div class="ntw"><input type="text" id="nttl" placeholder="タイトル" aria-label="タイトル" autocomplete="off"><button id="nmic" type="button" aria-label="声でタイトルを入れる" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button></div><a id="nadd" href="#">カレンダーに追加</a></div>
     </div>
     <div class="dvtop"><span class="dval">終日</span><div class="dvt" id="dvt0"></div></div>
     <div class="dvscroll" id="dvscroll"><div class="dvgrid" id="dvgrid"><div class="dvhrs" id="dvhrs"></div><div class="dvcol" id="dvc0"></div></div></div>
@@ -527,7 +540,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-11c"; /* 2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
+var VERSION="2026-12-11e"; /* 2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -742,6 +755,7 @@ function buildConts(){
 function contOf(k){return (conts[k]||[]).filter(function(e){return shownCal(e.cal)})}
 /* 予定のファイルを作るページ（add.html）のアドレス。ホーム画面アプリのときは、本物の Safari で開く */
 function addUrl(t,st,en){
+  t=String(t||"").slice(0,80);
   var u=new URL("add.html",location.href);u.search="?t="+encodeURIComponent(t)+"&s="+st+"&e="+en;u.hash="";
   return (STANDALONE?"x-safari-":"")+u.href;
 }
@@ -898,6 +912,7 @@ function fillGrid(row,map,room){
     maxTop=Math.max(maxTop,p.top.length);per.push(p);
   }
   var hours=h1-h0,px=Math.max(14,Math.min(34,(room-HEAD-maxTop*18-12)/hours));
+  row._h0=h0;row._h1=h1;row._px=px;
   for(i=0;i<days.length;i++){
     var day=days[i],box=day.querySelector(".evs"),q=per[i];
     box.textContent="";
@@ -990,6 +1005,7 @@ function layout(instant){
     else{r.style.height=mH+"px";fillRow(r,"medium",Math.floor((mH-HEAD)/LINE),map)}
     if(instant){void r.offsetHeight;r.style.transition=""}
   });
+  if(nsel&&nsel.m)mMark();
 }
 function redraw(){layout(true);if(state.dayKey)renderDay()}
 function setFocus(i){
@@ -1303,6 +1319,7 @@ function renderDay(){
   return {h0:h0,first:first};
 }
 function openDay(k){
+  if(nsel&&nsel.m)clearNew();
   state.dayKey=k;closeSheet();$dayv.hidden=false;
   var r=renderDay(),n=new Date();
   var target=(k===todayKey?n.getHours()-1:(r.first<24?r.first:8))-r.h0;
@@ -1367,7 +1384,8 @@ function drawNew(){
 }
 function drawNew0(){
   var bar=$("nbar"),b=nblk; /* 枠は作り直さない（引いている途中で消すと、指の動きが届かなくなる） */
-  if(!nsel||nsel.k!==state.dayKey){bar.hidden=true;if(b.parentNode)b.remove();return}
+  var M=!!(nsel&&nsel.m);mHome(M);
+  if(!nsel||(!M&&nsel.k!==state.dayKey)){bar.hidden=true;if(b.parentNode)b.remove();mMark();return}
   var all=$("nall").checked;bar.hidden=false;
   /* 終日のときは「いつまで」をえらべる（何日かにまたがる予定。旅行など。2026-12-03k）。はじめは同じ日 */
   var ne=$("nend"),endK=nsel.k,nd=1;$("nendr").hidden=!all;
@@ -1378,7 +1396,7 @@ function drawNew0(){
     var de=ymd(endK);$("ndays").textContent=nd>1?nd+"日間":"";
   }
   $("ntime").textContent=all?(nd>1?"終日　"+(+nsel.k.slice(5,7))+"/"+(+nsel.k.slice(8))+"〜"+(de.getMonth()+1)+"/"+de.getDate():"終日"):nhm(nsel.s)+"〜"+nhm(nsel.e)+"（"+(nsel.e-nsel.s)+"分）";
-  if(all){if(b.parentNode)b.remove()}
+  if(all||M){if(b.parentNode)b.remove()}
   else{
     b.style.top=((nsel.s-dvH0*60)/60*HH)+"px";b.style.height=Math.max((nsel.e-nsel.s)/60*HH,22)+"px";
     b.firstChild.textContent=nhm(nsel.s)+"〜"+nhm(nsel.e);
@@ -1388,8 +1406,9 @@ function drawNew0(){
   var st=all?d:d+"T"+pad(Math.floor(nsel.s/60))+pad(nsel.s%60),en=all?endK.replace(/-/g,""):(nsel.e>=1440?d+"T2359":d+"T"+pad(Math.floor(nsel.e/60))+pad(nsel.e%60));
   /* 予定のファイルは add.html（同じ GitHub Pages）が作る。前は GAS の ?ics=1 だったが、Safari に Google のアカウントが2つ以上あると開けなかった（2026-12-02g） */
   $("nadd").href=addUrl(t,st,en);
+  if(M)mMark();
 }
-function clearNew(){if(!nsel)return;nsel=null;$("nttl").value="";$("nall").checked=false;$("nend").value="";drawNew()}
+function clearNew(){if(!nsel)return;if(smic&&smic.inp===$("nttl"))smicCancel();nsel=null;$("nttl").value="";$("nall").checked=false;$("nend").value="";drawNew()}
 (function(){
   var col=$("dvc0");
   function tOf(ev){for(var i=0;i<ev.changedTouches.length;i++)if(nlp&&ev.changedTouches[i].identifier===nlp.id)return ev.changedTouches[i];return null}
@@ -1441,8 +1460,8 @@ function clearNew(){if(!nsel)return;nsel=null;$("nttl").value="";$("nall").check
   top.addEventListener("touchmove",function(ev){var t=ev.touches[0];if(tlp&&(Math.abs(t.clientX-tlp.x)>8||Math.abs(t.clientY-tlp.y)>8)){clearTimeout(tlp.timer);tlp=null}},{passive:true});
   var tEnd=function(){if(tlp){clearTimeout(tlp.timer);tlp=null}};
   top.addEventListener("touchend",tEnd);top.addEventListener("touchcancel",tEnd);
-  $("nttl").addEventListener("input",drawNew);
-  $("nadd").addEventListener("click",function(){nwait=true});
+  /* 日本語の変換を切らないように、打っている間は画面をさわらない。リンクは押したときに作る（2026-12-11d） */
+  $("nadd").addEventListener("click",function(){if(nsel)drawNew0();nwait=true});
   /* 追加からもどったら、枠を片づけて、取り込みをすすめる（取り込むまで、この画面には出ない） */
   document.addEventListener("visibilitychange",function(){
     if(document.hidden||!nwait)return;
@@ -1450,6 +1469,132 @@ function clearNew(){if(!nsel)return;nsel=null;$("nttl").value="";$("nall").check
     toast("追加した予定は、取り込むとこの画面に出ます（背面タップなど）",5000);startFast(300000);
   });
 })();
+
+/* ---- 月の表示から予定を足す（2026-12-11e）。
+   A：広げた週の時間軸の空いている所を長押し → 1時間の枠（引くと動く・下のつまみで長さ）。
+   B：日付のマスを長押し → 終日の予定。C：下の ＋ → しゃべる → 日時とタイトルに分けて入れる。
+   帯（タイトル・追加）は時間表示と同じ物を、月の画面の上に移して使う ---- */
+var mSkip=0,mlp=null,mdg=null;
+var nblkm=(function(){var b=el("div");b.id="nblkm";b.appendChild(el("span",null,""));var g=el("span");g.id="ngripm";g.setAttribute("aria-label","長さを変える");b.appendChild(g);return b})();
+function mHome(M){
+  var bar=$("nbar"),app=$("app");
+  if(M&&bar.parentNode!==app){app.insertBefore(bar,document.querySelector(".wdrow"));bar.hidden=false;layout(true)}
+  else if(!M&&bar.parentNode===app){bar.hidden=true;$dayv.insertBefore(bar,$dayv.querySelector(".dvtop"));layout(true)}
+}
+function mMark(){
+  var old=$weeks.querySelectorAll(".day.nsel");for(var i=0;i<old.length;i++)old[i].classList.remove("nsel");
+  if(!nsel||!nsel.m){if(nblkm.parentNode)nblkm.remove();return}
+  var all=$("nall").checked,ev=all&&/^\d{4}-\d{2}-\d{2}$/.test($("nend").value)&&$("nend").value>nsel.k?$("nend").value:nsel.k;
+  var ds=$weeks.querySelectorAll(".day");
+  for(i=0;i<ds.length;i++){var k=ds[i].dataset.k;if(k>=nsel.k&&k<=ev)ds[i].classList.add("nsel")}
+  var row=state.rows[state.focus],day=!all&&row&&row._px?row.querySelector('.day[data-k="'+nsel.k+'"]'):null,tg=day&&day.querySelector(".tgrid");
+  if(!tg){if(nblkm.parentNode)nblkm.remove();return}
+  nblkm.style.top=((nsel.s-row._h0*60)/60*row._px)+"px";nblkm.style.height=Math.max((nsel.e-nsel.s)/60*row._px-1,14)+"px";
+  nblkm.firstChild.textContent=nhm(nsel.s);
+  if(nblkm.parentNode!==tg)tg.appendChild(nblkm);
+}
+function mRow(){return state.rows[state.focus]}
+function mAt(row,tg,y){return Math.round(((y-tg.getBoundingClientRect().top)/row._px*60+row._h0*60-30)/NSNAP)*NSNAP}
+function mClamp(){var row=mRow();if(!row||!row._px||$("nall").checked)return;var lo=row._h0*60,hi=row._h1*60,len=Math.max(NSNAP,nsel.e-nsel.s);nsel.s=Math.max(lo,Math.min(hi-len,nsel.s));nsel.e=Math.min(hi,nsel.s+len)}
+/* その日のある週を広げる（月がちがえば、その月へ） */
+function mGo(k){
+  for(var i=0;i<state.weeks.length;i++){if(k>=key(state.weeks[i])&&k<=key(addDays(state.weeks[i],6))){if(i!==state.focus)setFocus(i);else mMark();return}}
+  var d=ymd(k);state.y=d.getFullYear();state.m=d.getMonth();closeSheet();buildMonth(true);
+  state.weeks.forEach(function(w,j){if(k>=key(w)&&k<=key(addDays(w,6)))state.focus=j});layout(true);
+}
+function mNew(k,s,all){
+  closeSheet();$("nttl").value="";$("nall").checked=!!all;$("nend").value="";
+  nsel={k:k,s:s,e:s+60,m:true};mClamp();drawNew();
+  try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}
+}
+$weeks.addEventListener("touchstart",function(ev){
+  if(ev.touches.length!==1){if(mlp){clearTimeout(mlp.timer);mlp=null}return}
+  var day=ev.target.closest(".day");
+  if(!day||ev.target.closest(".rail,.wb,.chip,#nblkm,.dot"))return;
+  var t=ev.touches[0],row=day.closest(".wk"),tg=ev.target.classList.contains("tgrid")&&row.classList.contains("focus")?ev.target:null;
+  mlp={id:t.identifier,x:t.clientX,y:t.clientY,on:false,tg:tg,timer:setTimeout(function(){
+    if(!mlp)return;mlp.on=true;vs=null;
+    if(tg)mNew(day.dataset.k,mAt(row,tg,mlp.y),false);else mNew(day.dataset.k,540,true);
+  },400)};
+},{passive:true});
+$weeks.addEventListener("touchmove",function(ev){
+  if(!mlp)return;var t=null;for(var i=0;i<ev.changedTouches.length;i++)if(ev.changedTouches[i].identifier===mlp.id)t=ev.changedTouches[i];if(!t)return;
+  if(!mlp.on){if(Math.abs(t.clientY-mlp.y)>8||Math.abs(t.clientX-mlp.x)>8){clearTimeout(mlp.timer);mlp=null}return}
+  if(ev.cancelable)ev.preventDefault();
+  if(mlp.tg&&nsel){var m=mAt(mRow(),mlp.tg,t.clientY);nsel.s=m;nsel.e=m+60;mClamp();drawNew()}
+},{passive:false});
+function mlpEnd(ev){if(!mlp)return;clearTimeout(mlp.timer);if(mlp.on){mSkip=Date.now();if(ev.cancelable)ev.preventDefault()}mlp=null}
+$weeks.addEventListener("touchend",mlpEnd);$weeks.addEventListener("touchcancel",mlpEnd);
+/* 枠を引く＝動かす／つまみを引く＝長さ */
+$weeks.addEventListener("pointerdown",function(ev){
+  if(!ev.target.closest("#nblkm")||!nsel)return;
+  mdg={y:ev.clientY,s:nsel.s,e:nsel.e,size:ev.target.id==="ngripm",id:ev.pointerId};
+  try{$weeks.setPointerCapture(ev.pointerId)}catch(e){}
+  ev.preventDefault();
+});
+$weeks.addEventListener("pointermove",function(ev){
+  if(!mdg||ev.pointerId!==mdg.id||!nsel)return;var row=mRow();if(!row||!row._px)return;
+  var d=Math.round((ev.clientY-mdg.y)/row._px*60/NSNAP)*NSNAP;
+  if(mdg.size)nsel.e=Math.min(row._h1*60,Math.max(mdg.s+NSNAP,mdg.e+d));
+  else{nsel.s=mdg.s+d;nsel.e=mdg.e+d;mClamp()}
+  drawNew();
+});
+function mdgEnd(ev){if(mdg&&ev.pointerId===mdg.id){mdg=null;mSkip=Date.now()}}
+$weeks.addEventListener("pointerup",mdgEnd);$weeks.addEventListener("pointercancel",mdgEnd);
+$weeks.addEventListener("contextmenu",function(ev){ev.preventDefault()});
+/* ＋：今日の次の時刻で枠を作り、すぐ録音。話した言葉から日時とタイトルを分ける（「金曜の3時から歯医者」など） */
+function parseJa(t,today){
+  var u=String(t||"").normalize("NFKC").replace(/[。．]/g," ").trim(),r={},WD="日月火水木金土";
+  function kk(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+  function cut(re,f){u=u.replace(re,function(){f.apply(null,arguments);return " "})}
+  var T=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  function md(m,d){var x=new Date(T.getFullYear(),m-1,d);if(x<T)x=new Date(T.getFullYear()+1,m-1,d);return x}
+  u=u.replace(/(を|の)?(予定)?(に|へ)?(入れて|いれて|追加して|登録して|入れといて|いれといて)(ください|おいて|ね)?$/,"");
+  cut(/(\d{1,2})月(\d{1,2})日(の|に|は)?/,function(_,m,d){r.d=md(+m,+d)});
+  if(!r.d)cut(/(\d{1,2})\/(\d{1,2})(の|に|は)?/,function(_,m,d){r.d=md(+m,+d)});
+  if(!r.d)cut(/(今日|きょう|明日|あした|あす|明後日|あさって)(の|に|は)?/,function(_,w){var n=/今日|きょう/.test(w)?0:/明後日|あさって/.test(w)?2:1;r.d=new Date(T.getFullYear(),T.getMonth(),T.getDate()+n)});
+  if(!r.d)cut(/(再来週|来週|今週)?の?([日月火水木金土])曜日?(の|に|は)?/,function(_,w,c){
+    var i=WD.indexOf(c),base;
+    if(w){base=new Date(T.getFullYear(),T.getMonth(),T.getDate()-T.getDay()+i+(w==="来週"?7:w==="再来週"?14:0))}
+    else{base=new Date(T.getFullYear(),T.getMonth(),T.getDate()+((i-T.getDay()+7)%7))}
+    r.d=base});
+  if(!r.d)cut(/(\d{1,2})日(?!間)(の|に|は)?/,function(_,d){d=+d;if(d<1||d>31)return;var x=new Date(T.getFullYear(),T.getMonth(),d);if(x<T)x=new Date(T.getFullYear(),T.getMonth()+1,d);r.d=x});
+  cut(/(終日|一日中|1日中)(で|の)?/,function(){r.all=true});
+  var tm=[];
+  cut(/(午前|午後|朝|昼|夕方|夜)?の?(\d{1,2})(?:時(?!間)(?:(\d{1,2})分|(半))?|:(\d{2}))\s*(から|まで|〜|~|-)?/g,function(_,p,h,mi,ha,mi2,w){
+    h=+h;var m=mi?+mi:mi2?+mi2:ha?30:0;
+    if(/午後|夕方|夜/.test(p||"")){if(h<12)h+=12}
+    else if(/午前|朝/.test(p||"")){if(h===12)h=0}
+    else if(/昼/.test(p||"")){if(h<=5)h+=12}
+    else if(h>=1&&h<=7)h+=12;
+    if(h<=24&&m<60)tm.push({m:h*60+m,w:w||""})});
+  var dur=0;
+  cut(/(\d{1,2})時間(半)?(だけ)?/,function(_,h,ha){dur=+h*60+(ha?30:0)});
+  if(!dur)cut(/(\d{1,3})分間?(だけ)?/,function(_,m){dur=+m});
+  if(tm.length){r.s=tm[0].m;if(tm[0].w==="まで"&&tm.length===1){r.e=r.s;r.s=r.e-(dur||60)}else r.e=tm[1]?tm[1].m:r.s+(dur||60);if(r.e<=r.s)r.e=r.s+60;r.e=Math.min(1440,r.e);r.s=Math.max(0,r.s)}
+  else if(r.d&&!r.all)r.all=true;
+  if(r.all){delete r.s;delete r.e}
+  if(r.d)r.k=kk(r.d);delete r.d;
+  var P="(から|まで|の|に|で|は|を|へ|、|,|〜|~|-)";
+  u=u.replace(/\s+/g," ").trim().replace(new RegExp("^("+P+"\\s*)+"),"").replace(new RegExp("(\\s*"+P+")+$"),"").replace(/(の)?予定$/,"").trim();
+  u=u.replace(/\s+/g," ").replace(new RegExp("^"+P+"+\\s*"),"").trim();
+  r.title=u;return r;
+}
+$("nplus").addEventListener("click",function(){
+  if(smic)return;
+  var n=new Date(),s=Math.min(23,n.getHours()+1)*60;
+  if(!state.dayKey){mGo(todayKey)}
+  mNew(todayKey,s,false);
+  if(!smicOK()){$("nttl").focus();return}
+  micGo($("nttl"),$("nmic"),"入れる",function(t){
+    var r=parseJa(t,new Date());
+    if(r.k)nsel.k=r.k;
+    if(r.all){$("nall").checked=true;$("nend").value=""}
+    else if(r.s!=null){$("nall").checked=false;nsel.s=r.s;nsel.e=r.e}
+    $("nttl").value=r.title||t;
+    mGo(nsel.k);mClamp();drawNew();
+  });
+});
 
 /* ---- 操作: レールをなぞる／週をタップ／日付・予定をタップ ---- */
 var drag=null,STEP=34;
@@ -1475,6 +1620,7 @@ $weeks.addEventListener("pointercancel",endDrag);
    1回目のタップは今までどおり（週を広げる・予定の詳細・日付の数字なら時間表示） */
 var lastTap={k:"",t:0};
 $weeks.addEventListener("click",function(ev){
+  if(Date.now()-mSkip<700||ev.target.closest("#nblkm"))return;
   var row=ev.target.closest(".wk");
   if(!row||ev.target.closest(".rail"))return;
   var dayEl=ev.target.closest(".day"),dk=dayEl?dayEl.dataset.k:"",tt=Date.now();
@@ -1516,7 +1662,7 @@ function stepWeek(d){
    広げた週の中がスクロールできるときは、端まで行ってからの上下スワイプだけが週を動かす。1回のスワイプで動くのは1つ */
 var vs=null;
 $weeks.addEventListener("touchstart",function(ev){
-  if(ev.touches.length!==1||ev.target.closest(".rail")){vs=null;return}
+  if(ev.touches.length!==1||ev.target.closest(".rail,#nblkm")){vs=null;return}
   var t=ev.touches[0],sc=ev.target.closest(".wk.focus .days");
   var can=!!sc&&sc.scrollHeight>sc.clientHeight+1;
   vs={x:t.clientX,y:t.clientY,can:can,top:!can||sc.scrollTop<=0,bottom:!can||sc.scrollTop+sc.clientHeight>=sc.scrollHeight-1};
@@ -1716,23 +1862,25 @@ var SVX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
 function smicOK(){return !!(get("ikuji_token")&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)}
 function smicMime(){var c=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/aac"];for(var i=0;i<c.length;i++){try{if(MediaRecorder.isTypeSupported(c[i]))return c[i]}catch(e){}}return ""}
 function smicEnd(v){clearInterval(v.tm);cancelAnimationFrame(v.raf);try{v.st.getTracks().forEach(function(t){t.stop()})}catch(e){}try{v.ac&&v.ac.close()}catch(e){}}
-function smicDone(v){if(v.box&&v.box.parentNode)v.box.parentNode.removeChild(v.box);$("sq").style.display="";$("smic").style.display=""}
+function smicDone(v){if(v.box&&v.box.parentNode)v.box.parentNode.removeChild(v.box);v.inp.style.display="";v.btn.style.display=""}
 function smicMsg(v,t){v.box.innerHTML='<span class="vwait"></span>';v.box.firstChild.textContent=t;setTimeout(function(){smicDone(v)},2200)}
 function smicStop(){if(!smic)return;var v=smic;smic=null;try{v.rec.stop()}catch(e){smicEnd(v);smicDone(v)}}
 function smicCancel(){if(!smic)return;var v=smic;smic=null;v.drop=true;try{v.rec.stop()}catch(e){smicEnd(v);smicDone(v)}}
-$("smic").hidden=!smicOK();
-$("smic").addEventListener("click",function(){
+$("smic").hidden=!smicOK();$("nmic").hidden=!smicOK();
+$("smic").addEventListener("click",function(){micGo($("sq"),$("smic"),"さがす",function(t){$("sq").value=t;sOpen={};renderSearch()})});
+$("nmic").addEventListener("click",function(){micGo($("nttl"),$("nmic"),"入れる",function(t){var i=$("nttl"),o=i.value.trim();i.value=o?o+" "+t:t})});
+function micGo(inp,btn,okl,put){
   if(smic)return;
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
     if(smic){st.getTracks().forEach(function(t){t.stop()});return}
     var mt=smicMime(),rec;
     try{rec=mt?new MediaRecorder(st,{mimeType:mt}):new MediaRecorder(st)}catch(e){st.getTracks().forEach(function(t){t.stop()});toast("録音を始められませんでした");return}
-    var v={st:st,rec:rec,ch:[],t0:Date.now(),drop:false,tm:0,raf:0,peak:0,ac:null,an:null,bars:[]};smic=v;
+    var v={st:st,rec:rec,ch:[],t0:Date.now(),drop:false,tm:0,raf:0,peak:0,ac:null,an:null,bars:[]};smic=v;v.inp=inp;v.btn=btn;
     var box=document.createElement("div");box.className="svr";
-    box.innerHTML='<button type="button" class="vx" aria-label="取り消す">'+SVX+'</button><div class="vw"></div><span class="vt">0:00</span><button type="button" class="vok" aria-label="さがす">'+SVOK+'</button>';
+    box.innerHTML='<button type="button" class="vx" aria-label="取り消す">'+SVX+'</button><div class="vw"></div><span class="vt">0:00</span><button type="button" class="vok" aria-label="'+okl+'">'+SVOK+'</button>';
     var w=box.querySelector(".vw");for(var i=0;i<36;i++){var bi=document.createElement("i");w.appendChild(bi);v.bars.push(bi)}
     box.querySelector(".vx").addEventListener("click",smicCancel);box.querySelector(".vok").addEventListener("click",smicStop);
-    v.box=box;$("sq").parentNode.insertBefore(box,$("sq"));$("sq").style.display="none";$("smic").style.display="none";
+    v.box=box;inp.parentNode.insertBefore(box,inp);inp.style.display="none";btn.style.display="none";
     try{v.ac=new(window.AudioContext||window.webkitAudioContext)();if(v.ac.state==="suspended")v.ac.resume();v.an=v.ac.createAnalyser();v.an.fftSize=1024;v.ac.createMediaStreamSource(st).connect(v.an)}catch(e){v.an=null}
     var buf=v.an?new Float32Array(v.an.fftSize):null,last=0;
     (function tick(now){
@@ -1753,7 +1901,7 @@ $("smic").addEventListener("click",function(){
         var ac=window.AbortController?new AbortController():null,tmo=ac?setTimeout(function(){ac.abort()},40000):0;
         fetch(IKUJI_URL,{method:"POST",body:JSON.stringify(body),redirect:"follow",signal:ac?ac.signal:undefined}).then(function(r){return r.json()}).then(function(res){
           clearTimeout(tmo);var t=res&&res.ok?String(res.text||"").trim():"";
-          if(t){smicDone(v);$("sq").value=t;sOpen={};renderSearch()}else smicMsg(v,res&&!res.ok?(res.message||"文字にできませんでした"):"聞き取れませんでした");
+          if(t){smicDone(v);put(t)}else smicMsg(v,res&&!res.ok?(res.message||"文字にできませんでした"):"聞き取れませんでした");
         }).catch(function(){clearTimeout(tmo);smicMsg(v,"文字にできませんでした（時間切れか電波）")});
       };
       fr.onerror=function(){smicMsg(v,"録音を読めませんでした")};
@@ -1762,7 +1910,7 @@ $("smic").addEventListener("click",function(){
     rec.start();
     v.tm=setInterval(function(){var sec=Math.floor((Date.now()-v.t0)/1000),t=box.querySelector(".vt");if(t)t.textContent=Math.floor(sec/60)+":"+("0"+sec%60).slice(-2);if(sec>=60)smicStop()},250);
   }).catch(function(){toast("マイクが使えません（iPhone の設定でマイクを許可してください）")});
-});
+}
 
 $("sq").addEventListener("input",function(){sOpen={};renderSearch()});
 $("sq").addEventListener("keydown",function(ev){if(ev.key==="Enter"){addRecent($("sq").value);$("sq").blur()}});
