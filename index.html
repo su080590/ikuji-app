@@ -147,6 +147,10 @@
   .tlPick { position: relative; padding: 4px 10px; } .tlPick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; }
   .pk { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; background: transparent; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 4px; font-size: 15px; }
   .pk.on { background: var(--pl); color: var(--ink); font-weight: 700; }
+  /* おむつのサイズ（12-11a）：のこりの「そろそろ L」と、「買った」の M／L の切りかえ・前回の印 */
+  .sk .szn { display: inline-block; font-size: 10px; color: #3C3489; background: #EEEDFE; border-radius: 6px; padding: 0 5px; margin-top: 2px; }
+  #buySz { display: flex; gap: 4px; margin: 0 0 6px; } #buySz button { flex: 1; font-size: 13px; padding: 6px 0; border-radius: 8px; background: #f3f2f8; } #buySz button.on { background: var(--p); color: #fff; }
+  .pk .pkl { font-size: 11px; color: var(--mute); margin-right: 6px; font-weight: 400; }
   .skSet { border-top: 1px solid var(--line); padding: 8px 0; } .skSet b { font-size: 14px; } .skSet .cur { font-size: 12px; color: var(--mute); margin-left: 6px; }
   .skSet input { width: 84px; font: inherit; font-size: 16px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 9px; }
   .skSet input.url { width: 100%; } .skSet summary { font-size: 12px; color: var(--mute); padding: 6px 0; }
@@ -517,6 +521,7 @@
       </div>
       <div id="p-買った" class="panel" hidden>
         <a class="buyShop" id="buyShop" target="_blank" rel="noopener" hidden>お店を開く ↗</a>
+        <div id="buySz" hidden></div>
         <div id="buyBox"></div>
         <div class="row">ほかの数 <input type="number" id="buyIn" inputmode="numeric" style="width:90px"> <span id="buyUnit"></span></div>
         <button class="go" id="buyGo">えらんでください</button>
@@ -577,7 +582,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-09i';
+  var VERSION = '2026-12-11a';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -1572,13 +1577,14 @@
     (stData || []).forEach(function (it) {
       var b = document.createElement('button'); b.className = 'sk' + (it.low ? ' low' : '');
       var l1 = document.createElement('span'); l1.className = 'l1';
-      var sl = document.createElement('span'); sl.className = 'sl'; sl.textContent = it.name; l1.appendChild(sl);
+      var sl = document.createElement('span'); sl.className = 'sl'; sl.textContent = it.name + (it.size ? ' ' + it.size : ''); l1.appendChild(sl);
       var sv = document.createElement('span'); sv.className = 'sv';
       if (it.daysLeft == null) sv.textContent = stNum(it);
       else { sv.textContent = String(Math.floor(it.daysLeft)); var sm = document.createElement('small'); sm.textContent = '日'; sv.appendChild(sm); }
       l1.appendChild(sv);
       if (it.daysLeft != null) { var sn = document.createElement('span'); sn.className = 'sn2'; sn.textContent = stNum(it); l1.appendChild(sn); }
       b.appendChild(l1);
+      if (it.sizeNext) { var zn = document.createElement('span'); zn.className = 'szn'; zn.textContent = 'そろそろ ' + it.sizeNext; b.appendChild(zn); } // 体重が今のサイズの上限の 1kg 前を越えた（12-11a）
       // 細い棒：買うもの1つぶん（リストの1つ目）を満タンとして、どのくらい残っているか
       var full = it.packs && it.packs[0] && it.packs[0].qty > 0 ? it.packs[0].qty : 0;
       if (full) { var bar = document.createElement('span'), fi = document.createElement('i'); bar.className = 'skb'; fi.style.width = Math.max(3, Math.min(100, Math.round(Number(it.left) / full * 100))) + '%'; bar.appendChild(fi); b.appendChild(bar); }
@@ -1596,20 +1602,46 @@
     var u = buyIt.showUnit || buyIt.unit, now = buyIt.showLeft == null ? Number(buyIt.left) : Number(buyIt.showLeft);
     $('buyGo').textContent = buyAmt > 0 ? 'これを足す（' + now + u + ' → ' + Math.round((now + buyAmt / per) * 10) / 10 + u + '）' : 'えらんでください';
   }
+  // おむつのサイズを名前から読む（「パンパースM50」→ M）。サーバーの diaperSize_ と同じ（12-11a）
+  var SZ_ORDER = ['新生児', 'S', 'M', 'L', 'ビッグ', 'ビッグより大きい'];
+  function packSize(s) { s = String(s || ''); if (/ビッグより大きい|ビッグ大/.test(s)) return 'ビッグより大きい'; if (/ビッグ/.test(s)) return 'ビッグ'; if (/新生児/.test(s)) return '新生児'; var m = s.match(/(?:^|[^A-Za-z])([SML])(?![A-Za-z])/); return m ? m[1] : ''; }
   function openBuy(it) {
     if (busy) return;
-    buyIt = it; buyAmt = 0; buyLabel = ''; $('buyIn').value = ''; setT('buyUnit', it.showUnit || it.unit);
+    buyIt = it; $('buyIn').value = ''; setT('buyUnit', it.showUnit || it.unit);
+    // サイズの切りかえ：リストにサイズが2つ以上ある時だけ出す。はじめは今のサイズ
+    var sizes = [];
+    (it.packs || []).forEach(function (p) { var z = packSize(p.label); if (z && sizes.indexOf(z) < 0) sizes.push(z); });
+    if (it.size && sizes.indexOf(it.size) < 0) sizes.push(it.size);
+    sizes.sort(function (a, b) { return SZ_ORDER.indexOf(a) - SZ_ORDER.indexOf(b); });
+    var sz = $('buySz'); sz.innerHTML = '';
+    var cur = it.size && sizes.indexOf(it.size) >= 0 ? it.size : (sizes[0] || '');
+    if (sizes.length >= 2) {
+      sizes.forEach(function (z) {
+        var t = document.createElement('button'); t.type = 'button'; t.textContent = z; if (z === cur) t.className = 'on'; hap(t);
+        t.addEventListener('click', function () { sz.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); }); t.classList.add('on'); drawPacks(it, z); buySet(); });
+        sz.appendChild(t);
+      });
+    }
+    show('buySz', sizes.length >= 2);
+    drawPacks(it, sizes.length >= 2 ? cur : '');
+    openPanel('買った'); setT('pTitle', it.name + 'を買った'); buySet();
+    if (it.url) $('buyShop').href = it.url; show('buyShop', !!it.url); // お店のリンクは、つけとこではなくここに（12-01a）
+  }
+  // リストの品物：z（サイズ）があれば、そのサイズとサイズの書いていない物だけ。前に買った物に「前回」
+  function drawPacks(it, z) {
+    buyAmt = 0; buyLabel = '';
     var box = $('buyBox'); box.innerHTML = '';
-    (it.packs || []).forEach(function (p, i) {
+    var ps = (it.packs || []).filter(function (p) { var k = packSize(p.label); return !z || !k || k === z; });
+    ps.forEach(function (p, i) {
       var b = document.createElement('button'); b.className = 'pk'; hap(b);
-      var l = document.createElement('span'); l.textContent = p.label; var r = document.createElement('span'); r.textContent = p.show + (it.showUnit || it.unit);
+      var l = document.createElement('span'); l.textContent = p.label; var r = document.createElement('span');
+      if (it.last && p.label === it.last) { var lt = document.createElement('span'); lt.className = 'pkl'; lt.textContent = '前回'; r.appendChild(lt); }
+      r.appendChild(document.createTextNode(p.show + (it.showUnit || it.unit)));
       b.appendChild(l); b.appendChild(r);
       b.addEventListener('click', function () { $('buyIn').value = ''; buyAmt = p.qty; buyLabel = p.label; document.querySelectorAll('#buyBox .pk').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); buySet(); });
       box.appendChild(b);
-      if ((it.packs || []).length === 1 && i === 0) { buyAmt = p.qty; buyLabel = p.label; b.classList.add('on'); }
+      if (ps.length === 1 && i === 0) { buyAmt = p.qty; buyLabel = p.label; b.classList.add('on'); }
     });
-    openPanel('買った'); setT('pTitle', it.name + 'を買った'); buySet();
-    if (it.url) $('buyShop').href = it.url; show('buyShop', !!it.url); // お店のリンクは、つけとこではなくここに（12-01a）
   }
   $('buyIn').addEventListener('input', buySet);
   $('buyGo').addEventListener('click', function () {
