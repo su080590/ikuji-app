@@ -60,7 +60,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 .wds{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
 .wds span{padding:3px 0}
 .wds span:first-child{color:var(--sun)} .wds span:last-child{color:var(--sat)}
-#weeks{flex:1;min-height:0;overflow:hidden;touch-action:none}
+#weeks{flex:1;min-height:0;overflow:hidden;touch-action:none;isolation:isolate} /* 中の予定の z-index が、上にかさなる時間表示・さがす画面にすけないように（2026-12-14a） */
 .wk{display:flex;overflow:hidden;border-bottom:1px solid var(--line);transition:height .22s ease}
 .wk.focus{background:var(--surface)}
 .rail{position:relative;width:34px;flex:none;touch-action:none;border:0;border-right:1px solid var(--line);background:var(--rail);color:var(--muted);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 0;cursor:ns-resize;-webkit-user-select:none;user-select:none}
@@ -540,7 +540,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-11e"; /* 2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
+var VERSION="2026-12-14a"; /* 2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
