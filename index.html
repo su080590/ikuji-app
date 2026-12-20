@@ -601,7 +601,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-20b';
+  var VERSION = '2026-12-21a';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -1025,7 +1025,7 @@
     var t = $('talkIn').value.trim();
     if (!t || busy) return;
     talkN++; talkAdd('me', t); $('talkIn').value = ''; setBusy(true);
-    var q = { token: token, who: getWho(), text: t, prev: talkPrev, loop: true, n: talkN }; if (talkDay) q.day = talkDay;
+    var q = { token: token, who: getWho(), text: t, prev: talkPrev, loop: true, n: talkN, typed: true }; if (talkDay) q.day = talkDay; // typed：欄から送った文。Siri のように切れないので、離乳食の続きを聞かない（12-21a）
     post(q).then(function (res) {
       setBusy(false);
       talkAdd('ai', String(res.reply || res.message || '返事がありませんでした。'));
