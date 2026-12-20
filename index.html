@@ -64,6 +64,10 @@
   .vrec .vw i { flex: none; width: 3px; height: 3px; border-radius: 2px; background: var(--p); transition: height .08s linear; }
   .vrec .vt { flex: none; font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; }
   .vrec .vwait { flex: 1; font-size: 14px; color: var(--mute); padding-left: 4px; }
+  .talkDay { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .talkDay[hidden] { display: none; }
+  .talkDay b { background: var(--pl); color: var(--p); border-radius: 14px; padding: 5px 12px; font-size: 14px; }
+  .talkDay button { background: #fff; border: 1px solid var(--line); color: var(--mute); border-radius: 14px; padding: 5px 12px; font-size: 13px; }
   .talkLog { max-height: 150px; overflow-y: auto; margin-bottom: 6px; }
   .talkLog .tk { font-size: 14px; line-height: 1.45; padding: 6px 10px; border-radius: 12px; margin: 4px 0; max-width: 88%; width: fit-content; white-space: pre-wrap; }
   .talkLog .tk.me { margin-left: auto; background: var(--p); color: #fff; }
@@ -529,6 +533,7 @@
         <button class="go" id="foodGo">記録</button>
       </div>
       <div id="p-うんち" class="panel" hidden>
+        <div class="row"><input id="poopMemo" class="wide" placeholder="メモ（空でもOK。例：量が多い）"></div>
         <div class="grid3"><button data-st="ふつう">ふつう</button><button data-st="やわらかめ">やわらかめ</button><button data-st="かため">かため</button></div>
         <button class="go" id="poopGo">様子はえらばずに記録</button>
       </div>
@@ -552,6 +557,7 @@
         <div class="hint">頭囲を測ったときだけ。身長と別々に記録できます</div>
       </div>
       <div id="p-しゃべる" class="panel" hidden>
+        <div class="talkDay" id="talkDay" hidden><b id="talkDayT"></b><button type="button" id="talkDayX">今日にする</button></div>
         <div class="talkLog" id="talkLog"></div>
         <textarea class="memo" id="talkIn" enterkeyhint="send" style="height:64px"></textarea>
         <div class="talkRow"><button class="vmic" id="talkMic" type="button" aria-label="録音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button><button class="go" id="talkGo">送る</button></div>
@@ -595,7 +601,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-11c';
+  var VERSION = '2026-12-20b';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -927,11 +933,16 @@
   // しゃべって入れる（12-06a）：キーボードのマイクで話した文を、Siri と同じ受け口に送る。聞き返し（retry）のときは、carry を次の prev にして続ける
   // Siri のショートカットは、聞き取りが終わったあとに話すと Siri 本体に戻ってしまう。ここは文が目で見えて、直してから送れる
   var talkPrev = '', talkN = 0;
+  // ながれで前の日を見ながら押したら、その日の記録として送る（日付は言わなくてよい。時刻は言う。12-20a）
+  var talkDay = '';
+  function talkDayShow() { $('talkDay').hidden = !talkDay; if (talkDay) setT('talkDayT', dayLabel(parseYmd(talkDay)) + ' に入れる'); }
+  $('talkDayX').addEventListener('click', function () { talkDay = ''; talkPrev = ''; talkN = 0; talkDayShow(); });
   function talkAdd(cls, t) { var d = document.createElement('div'); d.className = 'tk ' + cls; d.textContent = t; var box = $('talkLog'); box.appendChild(d); box.scrollTop = box.scrollHeight; }
   function talkFocus() { try { $('talkIn').focus(); } catch (e) {} }
   $('talkBtn').addEventListener('click', function () {
     if (busy) return;
     talkPrev = ''; talkN = 0; $('talkLog').innerHTML = ''; $('talkIn').value = '';
+    talkDay = curTab === 'tl' && tlDay < today0() ? ymd(tlDay) : ''; talkDayShow();
     openPanel('しゃべる'); talkVoice(); // 押したらすぐ録音（12-11b）。打ちたい時は ✕ で欄にもどる
   });
   function talkPut(t) { var x = $('talkIn'); x.value = (x.value.trim() ? x.value.trim() + ' ' : '') + t; }
@@ -1014,7 +1025,8 @@
     var t = $('talkIn').value.trim();
     if (!t || busy) return;
     talkN++; talkAdd('me', t); $('talkIn').value = ''; setBusy(true);
-    post({ token: token, who: getWho(), text: t, prev: talkPrev, loop: true, n: talkN }).then(function (res) {
+    var q = { token: token, who: getWho(), text: t, prev: talkPrev, loop: true, n: talkN }; if (talkDay) q.day = talkDay;
+    post(q).then(function (res) {
       setBusy(false);
       talkAdd('ai', String(res.reply || res.message || '返事がありませんでした。'));
       if (res.retry) { talkPrev = String(res.carry || ''); } // 聞き返し：答えは 🎤 か欄で（12-11b。キーボードは自分で出す）
@@ -1032,8 +1044,10 @@
   document.querySelectorAll('[data-ml]').forEach(function (b) { b.addEventListener('click', function () { record([{ kind: 'ミルク', amount: Number(b.dataset.ml), unit: 'ml' }]); }); });
   $('mlGo').addEventListener('click', function () { var v = Number($('mlIn').value); if (v > 0) { $('mlIn').value = ''; record([{ kind: 'ミルク', amount: v, unit: 'ml' }]); } });
   document.querySelectorAll('[data-side]').forEach(function (b) { b.addEventListener('click', function () { record([{ kind: '母乳', detail: b.dataset.side }]); }); });
-  document.querySelectorAll('[data-st]').forEach(function (b) { b.addEventListener('click', function () { record([{ kind: 'うんち', detail: b.dataset.st }]); }); });
-  $('poopGo').addEventListener('click', function () { record([{ kind: 'うんち' }]); }); // 様子は任意（パパのメモ。11-25a）
+  // うんちにもメモ（先に書いてから、様子のボタンか「記録」。12-20a）
+  function poopRec(st) { var m = $('poopMemo').value.trim(); $('poopMemo').value = ''; var it = { kind: 'うんち', memo: m }; if (st) it.detail = st; record([it]); }
+  document.querySelectorAll('[data-st]').forEach(function (b) { b.addEventListener('click', function () { poopRec(b.dataset.st); }); });
+  $('poopGo').addEventListener('click', function () { poopRec(''); }); // 様子は任意（パパのメモ。11-25a）
   $('foodGo').addEventListener('click', function () {
     var f = $('foodIn').value.trim().replace(/[、,，・\s]+/g, '+').replace(/^\+|\+$/g, '');
     var g = Number($('foodG').value);
