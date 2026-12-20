@@ -132,6 +132,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 .rdln:before{content:"";position:absolute;left:8px;top:0;bottom:0;width:4px;border-radius:2px;background:var(--line)}
 .rdln i{position:absolute;left:3px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--muted);box-sizing:border-box}
 .rdm.now .rdln i{border-color:var(--accent);background:var(--accent)}
+.rdm.past,.rdy.past{opacity:.55} /* 過去の月はうすく（2026-12-20c） */
 /* 今月の球は、今日の所まで下がる。線は今日の所まで緑。球はゆっくり光る（2026-12-20b） */
 .rdln i{z-index:1}
 .rdm.now .rdln i{top:calc(4px + (100% - 18px) * var(--p,0));animation:rdpulse 2.4s ease-in-out infinite}
@@ -553,7 +554,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-20b"; /* 2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
+var VERSION="2026-12-20c"; /* 2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1272,7 +1273,7 @@ function packDay(items){
     var c=0;while(c<cur.cols.length&&cur.cols[c]>it.s)c++;
     cur.cols[c]=it.e;it.col=c;cur.items.push(it);
   });
-  clusters.forEach(function(cl){cl.items.forEach(function(it){it.n=cl.cols.length})});
+  clusters.forEach(function(cl){cl.items.forEach(function(it){it.n=cl.cols.length;it.cl=cl})});
   return items;
 }
 function splitDay(evs,k){
@@ -1311,9 +1312,11 @@ function renderDay(){
   p.top.forEach(function(e){t.appendChild(chip(e,true))});
   col.textContent="";col.style.height=total+"px";col.style.setProperty("--hh",HH+"px");
   /* 仮・候補がある日は、左の64%を本番、右の34%を仮に分ける。無い日は、今までどおり全部の幅 */
-  var RW=p.kari.length?64:100;
+  /* 2026-12-20c：右を仮にあけるのは、仮・候補と時間がかさなる予定のかたまりだけ。かさならない時間は全部の幅 */
+  var kv=p.kari.map(function(x){return [x.s,x.e]});
+  p.timed.forEach(function(it){var c=it.cl;if(!c||c.rw!=null)return;var a=1e9,z=0;c.items.forEach(function(x){a=Math.min(a,x.s);z=Math.max(z,x.e)});c.rw=kv.some(function(v){return v[0]<z&&v[1]>a})?64:100});
   p.timed.concat(p.kari).forEach(function(it){
-    var e=it.ev;
+    var e=it.ev,RW=it.cl&&it.cl.rw!=null?it.cl.rw:100;
     var b=el("button","blk"+(e.kind==="rem"?" rem":"")+(e.done?" done":"")+(e.kari?" kari":""));
     b.type="button";b._ev=e;
     b.style.setProperty("--c",calOf(e.cal).color);
@@ -2005,17 +2008,27 @@ function demoRoad(){
     {ym:m(13),day:1,label:"",kind:"own",title:"1年より先（出ない）"}
   ];
 }
+/* 先の見通しの中での位置（スクロールの上からの距離） */
+function rdOff(e,box){return e.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop}
+var rdRel=null; /* 今月の行から、どれだけ上下にスクロールしているか（読み直しても、見ている所を保つ） */
 function drawRoad(){
-  var box=$("rdlist");box.textContent="";
+  var box=$("rdlist"),on0=box.querySelector(".rdm.now"),vis=box.offsetHeight>0;
+  if(vis&&on0&&box.dataset.ok==="1")rdRel=box.scrollTop-rdOff(on0,box);
+  box.textContent="";
   if(!roadItems){box.appendChild(el("p","rdmsg",roadBusy?"読んでいます…":"まだ読めていません。"));return}
   if(rdFocus&&rdCats().indexOf(rdFocus)<0)rdFocus="";
   var n=new Date(),by={},rank={own:0,std:0,grow:1},foc=rdFocus,cnt=0,hit=function(x){return !foc||x.c===foc};
   roadItems.forEach(function(x){(by[x.ym]=by[x.ym]||[]).push(x)});
   var lastY=0;
-  for(var k=0;k<13;k++){
+  /* 過去の月も、節目がある月だけ上に出す（上へスクロールで見る。2026-12-20c） */
+  var cur=n.getFullYear()+"-"+pad(n.getMonth()+1),first=cur;
+  roadItems.forEach(function(x){if(x.ym<first&&/^\d{4}-\d{2}$/.test(x.ym))first=x.ym});
+  var k0=(Number(first.slice(0,4))-n.getFullYear())*12+Number(first.slice(5,7))-1-n.getMonth();
+  for(var k=k0;k<13;k++){
     var d=new Date(n.getFullYear(),n.getMonth()+k,1),ym=d.getFullYear()+"-"+pad(d.getMonth()+1);
-    if(d.getFullYear()!==lastY){lastY=d.getFullYear();box.appendChild(el("div","rdy",lastY+"年"))}
-    var row=el("div","rdm"+(k===0?" now":"")+(foc&&!(by[ym]||[]).some(hit)?" off":"")),ml=el("div","rdml",(d.getMonth()+1)+"月");
+    if(k<0&&!(by[ym]||[]).length)continue;
+    if(d.getFullYear()!==lastY){lastY=d.getFullYear();box.appendChild(el("div","rdy"+(k<0?" past":""),lastY+"年"))}
+    var row=el("div","rdm"+(k===0?" now":"")+(k<0?" past":"")+(foc&&!(by[ym]||[]).some(hit)?" off":"")),ml=el("div","rdml",(d.getMonth()+1)+"月");
     if(k===0)ml.appendChild(el("span","rdnow","NOW"));
     var ln=el("div","rdln");ln.appendChild(el("i"));
     if(k===0)ln.style.setProperty("--p",((n.getDate()-1)/(new Date(n.getFullYear(),n.getMonth()+1,0).getDate()-1)).toFixed(3)); /* 今月の中の、今日の位置（1日＝上、末日＝下） */
@@ -2031,6 +2044,8 @@ function drawRoad(){
     if(!list.length)it.appendChild(el("div","rdnone","—"));
     row.appendChild(ml);row.appendChild(ln);row.appendChild(it);box.appendChild(row);
   }
+  /* 開いたときは今月が一番上（年の見出しが少し見える所）。読み直しのときは、今の見ている所のまま */
+  var nn=box.querySelector(".rdm.now");if(nn&&vis){box.scrollTop=rdOff(nn,box)+(rdRel!=null?rdRel:-30);box.dataset.ok="1"}else box.dataset.ok="";
   var fl=$("rdfl");fl.textContent=foc?foc+"（"+cnt+"）":"全体";fl.classList.toggle("on",!!foc);fl.style.setProperty("--c",foc?rdCol(foc):"transparent");
 }
 /* ことがら：今月から13か月の中に節目がある物だけ。並びと色は「時間」と同じ */
@@ -2044,7 +2059,7 @@ function rdStep(k){
   if(!roadItems)return;
   var L=[""].concat(rdCats()),i=L.indexOf(rdFocus);if(i<0)i=0;
   rdFocus=k===0?"":L[(i+k+L.length)%L.length];drawRoad();
-  var f=$("rdlist").querySelector(".rdi.foc");if(f)f.scrollIntoView({block:"center"});else $("rdlist").scrollTop=0;
+  var box=$("rdlist"),f=box.querySelector(".rdm:not(.past) .rdi.foc"),nn=box.querySelector(".rdm.now");if(f)f.scrollIntoView({block:"center"});else if(nn)box.scrollTop=rdOff(nn,box)-30;
 }
 $("rdprev").addEventListener("click",function(){rdStep(-1)});$("rdnext").addEventListener("click",function(){rdStep(1)});$("rdfl").addEventListener("click",function(){rdStep(0)});
 var rdsw=null;
