@@ -554,7 +554,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-20c"; /* 2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
+var VERSION="2026-12-24a"; /* 2026-12-24a：録音の途中でアプリが裏に回ったらマイクを放す。23a：2026-12-23a：月の表示で声で足すとき、言った時刻のまま（9〜18時に押しこめない）。20c：2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -925,6 +925,8 @@ function fillGrid(row,map,room){
     if(p.timed.length||p.kari.length){h0=Math.min(h0,p.lo);h1=Math.max(h1,p.hi)}
     maxTop=Math.max(maxTop,p.top.length);per.push(p);
   }
+  /* 足している途中の予定（声で「8時半から17時」など）も入るように、時間の幅を広げる。前は 9〜18時に押しこめて 9時からになった（2026-12-23a） */
+  if(nsel&&nsel.m&&nsel.s!=null&&!$("nall").checked){for(i=0;i<days.length;i++)if(days[i].dataset.k===nsel.k){h0=Math.min(h0,Math.floor(nsel.s/60));h1=Math.max(h1,Math.ceil(nsel.e/60))}}
   var hours=h1-h0,px=Math.max(14,Math.min(34,(room-HEAD-maxTop*18-12)/hours));
   row._h0=h0;row._h1=h1;row._px=px;
   for(i=0;i<days.length;i++){
@@ -1610,7 +1612,7 @@ $("nplus").addEventListener("click",function(){
     if(r.all){$("nall").checked=true;$("nend").value=""}
     else if(r.s!=null){$("nall").checked=false;nsel.s=r.s;nsel.e=r.e}
     $("nttl").value=r.title||t;
-    mGo(nsel.k);mClamp();drawNew();
+    mGo(nsel.k);layout(true);drawNew(); /* 言った時刻のまま。週の時間の幅のほうを広げる（2026-12-23a） */
   });
 });
 
@@ -1884,6 +1886,8 @@ function smicDone(v){if(v.box&&v.box.parentNode)v.box.parentNode.removeChild(v.b
 function smicMsg(v,t){v.box.innerHTML='<span class="vwait"></span>';v.box.firstChild.textContent=t;setTimeout(function(){smicDone(v)},2200)}
 function smicStop(){if(!smic)return;var v=smic;smic=null;try{v.rec.stop()}catch(e){smicEnd(v);smicDone(v)}}
 function smicCancel(){if(!smic)return;var v=smic;smic=null;v.drop=true;try{v.rec.stop()}catch(e){smicEnd(v);smicDone(v)}}
+/* 録音の途中でアプリが裏に回ったら、録音をやめてマイクを放す（iPhone のホーム画面アプリでマイクが使えなくなるのを減らす。2026-12-24a） */
+document.addEventListener("visibilitychange",function(){if(document.hidden)smicCancel()});window.addEventListener("pagehide",smicCancel);
 $("smic").hidden=!smicOK();$("nmic").hidden=!smicOK();
 $("smic").addEventListener("click",function(){micGo($("sq"),$("smic"),"さがす",function(t){$("sq").value=t;sOpen={};renderSearch()})});
 $("nmic").addEventListener("click",function(){micGo($("nttl"),$("nmic"),"入れる",function(t){var i=$("nttl"),o=i.value.trim();i.value=o?o+" "+t:t})});
