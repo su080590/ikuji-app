@@ -601,7 +601,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-21a';
+  var VERSION = '2026-12-24a';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -1018,6 +1018,9 @@
   }
   function vrStop() { if (!vr) return; var v = vr; vr = null; try { v.rec.stop(); } catch (e) { vrEnd(v); vrDone(v); } }
   function vrCancel() { if (!vr) return; var v = vr; vr = null; v.drop = true; try { v.rec.stop(); } catch (e) { vrEnd(v); vrDone(v); } }
+  // 録音の途中でアプリが裏に回ったら、録音をやめてマイクを放す（iPhone のホーム画面アプリでマイクが使えなくなるのを減らす。12-24a）
+  document.addEventListener('visibilitychange', function () { if (document.hidden) vrCancel(); });
+  window.addEventListener('pagehide', vrCancel);
   // 確定（送信）キーで送る。日本語の変換中の確定は送らない（12-09g）
   $('talkIn').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); $('talkGo').click(); } });
   hap($('talkBtn'));
