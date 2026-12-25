@@ -34,7 +34,7 @@ button,input,select{font:inherit;color:inherit}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 /* 2026-12-07t：全画面でページの高さが足りない時（fixTall）。シートは #app の中に置く */
 html.tall body{bottom:auto}
-html.tall #sheet,html.tall #cfg,html.tall #tok,html.tall #calsh,html.tall #dpk{position:absolute}
+html.tall #sheet,html.tall #cfg,html.tall #tok,html.tall #calsh,html.tall #prsh,html.tall #dnsh,html.tall #dpk{position:absolute}
 #app{position:relative;height:100%;display:flex;flex-direction:column;max-width:720px;margin:0 auto;overflow:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 header{padding:10px 12px 6px}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
@@ -201,6 +201,49 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 #calsh #cals{flex-wrap:wrap;overflow:visible;margin:0;padding:0;gap:8px}
 #calsh .cal{height:38px;font-size:14px}
 #calsh h2{font-size:15px;margin:0 0 12px}
+
+/* 提案（2026-12-25a）：Claude の見回りが「提案」シートに書いた案。タブの赤い数＝まだ判断していない件数。一覧は下から（#prsh）。先の見通しの中にも点線で出す */
+#tabs button{position:relative}
+.bdg{position:absolute;top:3px;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--sun);color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:18px;text-align:center}
+.bdg.dot{min-width:9px;width:9px;height:9px;padding:0;top:6px}
+.bdg[hidden]{display:none}
+#prsh{position:fixed;left:8px;right:8px;max-width:704px;margin:0 auto;z-index:10;border-radius:16px;background:var(--surface);box-shadow:0 0 0 .5px var(--line),0 8px 28px rgba(0,0,0,.22);padding:14px;max-height:70%;overflow-y:auto;overscroll-behavior:contain}
+#prsh[hidden]{display:none}
+#prsh h2{font-size:16px;margin:0 40px 2px 0;line-height:1.4}
+#prsh>p{margin:0 0 8px;font-size:13px;line-height:1.6;color:var(--muted)}
+.prr{display:flex;gap:10px;width:100%;padding:10px 2px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;font-size:14px;line-height:1.45}
+.prr i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box;font-style:normal;font-size:13px;font-weight:700;line-height:18px;text-align:center;color:transparent}
+.prr[aria-checked="true"] i{background:var(--accent);border-color:var(--accent);color:#fff}
+.prr[aria-checked="false"] .prt{color:var(--muted)}
+.prd{flex:none;width:78px;font-size:13px;line-height:21px}
+.prd s,.prg s{color:var(--muted);font-weight:400}
+.prt{flex:1;min-width:0;font-weight:600;word-break:break-word}
+.prt small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.prb{display:flex;gap:8px;margin-top:10px}
+.prb button{flex:1;min-height:44px;border:0;border-radius:22px;background:var(--rail);color:var(--ink);font-size:15px;font-weight:700}
+.prb button.ok{background:var(--accent);color:#fff}
+.prb button:disabled{opacity:.4}
+.prg{margin:4px 0;padding:8px 10px;border:1.5px dashed var(--accent);border-radius:10px;font-weight:600}
+.prg .rdi{padding:0}
+.prg .prb{margin-top:8px}
+.prg .prb button{min-height:40px;font-size:14px}
+.prg.dim{opacity:.26}
+/* 終わった・しまう・お祝い（2026-12-25a）。節目を押すと、下から「終わった」 */
+.rdi.tap{cursor:pointer;-webkit-tap-highlight-color:transparent;margin:0 -6px;padding:2px 6px;border-radius:8px}
+.rdi.tap:active{background:var(--rail)}
+.rdi.fin{color:var(--muted);font-weight:400}
+.rdi.fin .ck{color:var(--accent);font-weight:700;margin-right:5px}
+#dnsh{position:fixed;left:8px;right:8px;max-width:704px;margin:0 auto;z-index:11;border-radius:16px;background:var(--surface);box-shadow:0 0 0 .5px var(--line),0 8px 28px rgba(0,0,0,.22);padding:14px}
+#dnsh[hidden],#celv[hidden]{display:none}
+#dnsh h2{font-size:17px;margin:0 40px 0 0;line-height:1.4}
+#dnsh>p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.dng{display:flex;gap:8px;margin-top:10px}
+.dng[hidden]{display:none}
+.dng div{flex:1;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent);font-size:12px;color:var(--muted)}
+.dng b{display:block;font-size:22px;line-height:1.3;color:var(--ink)}
+#celv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:12;pointer-events:none}
+.shutl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 2px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.shutl button{height:36px;padding:0 14px;border:0;border-radius:18px;background:var(--rail);color:var(--ink);font-size:13px;font-weight:600}
 
 /* 先の見通しを、ことがらごとに見る／時間の全期間で日付をえらぶ（2026-12-07r）
    ことがら：同じ1本の線のまま、左右のスワイプ（または下の ‹ ›）で1つを選ぶと、その節目だけこく、ほかはうすく残る */
@@ -448,8 +491,8 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     <div class="tmper" id="tmper"><button data-p="d">日</button><button data-p="w">週</button><button data-p="m">月</button><button data-p="y">年</button><button data-p="a">全期間</button></div>
   </section>
   <nav id="tabs" role="tablist" aria-label="画面の切りかえ">
-    <button id="tbcal" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー</button>
-    <button id="tbroad" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v18"/><circle cx="7" cy="7" r="2.4" fill="var(--bg)"/><circle cx="7" cy="16" r="2.4" fill="var(--bg)"/><path d="M12.5 7H20M12.5 16H18"/></svg>先の見通し</button>
+    <button id="tbcal" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー<em class="bdg" id="prn" hidden></em></button>
+    <button id="tbroad" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v18"/><circle cx="7" cy="7" r="2.4" fill="var(--bg)"/><circle cx="7" cy="16" r="2.4" fill="var(--bg)"/><path d="M12.5 7H20M12.5 16H18"/></svg>先の見通し<em class="bdg dot" id="prdot" aria-hidden="true" hidden></em></button>
     <button id="tbtime" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/></svg>時間</button>
   </nav>
 
@@ -496,6 +539,21 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     <div id="cals" aria-label="表示するカレンダー"></div>
     <p class="cfm" style="margin-top:12px">押す＝出す・かくす／長押し＝そのカレンダーだけ。</p>
   </div>
+  <div id="prsh" role="dialog" aria-labelledby="prh" hidden>
+    <button class="xbtn" id="prx" aria-label="閉じる">×</button>
+    <h2 id="prh"></h2>
+    <p id="prw"></p>
+    <div id="prl"></div>
+    <div class="prb"><button class="ok" id="prok" type="button"></button><button id="prno" type="button">見送る</button></div>
+  </div>
+  <div id="dnsh" role="dialog" aria-labelledby="dnh" hidden>
+    <button class="xbtn" id="dnx" aria-label="閉じる">×</button>
+    <h2 id="dnh"></h2>
+    <p id="dnp"></p>
+    <div class="dng" id="dng" hidden></div>
+    <div class="prb"><button class="ok" id="dnok" type="button"></button><button id="dnno" type="button"></button></div>
+  </div>
+  <canvas id="celv" aria-hidden="true" hidden></canvas>
   <div id="cfg" hidden>
     <button class="xbtn" id="cfx" aria-label="閉じる">×</button>
     <h2>カレンダーの設定</h2>
@@ -554,7 +612,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-24a"; /* 2026-12-24a：録音の途中でアプリが裏に回ったらマイクを放す。23a：2026-12-23a：月の表示で声で足すとき、言った時刻のまま（9〜18時に押しこめない）。20c：2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
+var VERSION="2026-12-25a"; /* 2026-12-25a：Claude の見回りからの提案（節目を足す・直す）を、タブの数・下からの一覧・先の見通しの点線で出し、OK で反映。節目を押すと「終わった」、お祝い（花・花火・くす玉・シャンパン）、終わったことがらを「しまう」。24a：録音の途中でアプリが裏に回ったらマイクを放す。23a：2026-12-23a：月の表示で声で足すとき、言った時刻のまま（9〜18時に押しこめない）。20c：2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -639,6 +697,7 @@ var state={y:now.getFullYear(),m:now.getMonth(),focus:0,weeks:[],rows:[],dayKey:
 var hist=false,histBusy=false,histTried=false;
 var cals=[],events=[],raws=[],range={from:"",to:""},who="",syncAt="",loadedAt=0,loading=false,warn="";
 var kariWord="未定"; /* 仮の予定の合言葉（GAS から届く。夫婦で1つ） */
+var props=[],propAt=0,propBusy=false,propSending=false,propOff={}; /* 提案（2026-12-25a） */
 var rev="",say=""; /* rev＝GAS の「変わった印」。say＝次に読み終わったときに出すお知らせ */
 var hidden={};
 /* しぼりこみ（2026-12-06m）：solo が "shared" なら夫婦で共有のカレンダーだけ、カレンダーの id ならそれだけを出す。出す・かくすの設定（hidden）は変えないので、やめれば元の表示にもどる */
@@ -804,7 +863,7 @@ function load(){
   if(DEMO){applyData(demoData());loadedAt=Date.now();renderCals();redraw();showStatus();return}
   if(!token){$("tok").hidden=false;return}
   if(loading)return;
-  loading=true;showStatus();
+  loading=true;showStatus();loadProp();
   var asked=hist;
   api(asked?{api:"calGet",from:HIST_FROM}:{api:"calGet"}).then(function(res){
     loading=false;busyMark();
@@ -1188,6 +1247,7 @@ document.addEventListener("visibilitychange",function(){
   if(document.hidden){clearTimeout(pollT);return}
   var n=new Date();
   if(key(n)!==todayKey){now=n;todayKey=key(n);buildMonth(true)}
+  if(Date.now()-propAt>60000)loadProp();
   if(Date.now()-loadedAt>600000){load();busyMark()} /* 10分より前に読んだきりなら、印を見ずに読み直す */
   startFast();
 });
@@ -1246,7 +1306,7 @@ function openSheet(e,near){
   $("shd").textContent=desc.length>320?desc.slice(0,320)+"…":desc;
   $("calsh").hidden=true;$sheet.hidden=false;
 }
-function closeSheet(){$sheet.hidden=true}
+function closeSheet(){$sheet.hidden=true;$("prsh").hidden=true;$("dnsh").hidden=true}
 /* 候補を「行かない」でかくす（夫婦で共有。もどすのは、設定の「全部もどす」） */
 function hideKoho(e){
   var drop=function(){
@@ -1996,7 +2056,7 @@ badge();
 setTimeout(checkVersion,4000);
 
 /* ---- 先の見通し（下のタブ。2026-12-07o）：「節目」シートの行を、月ごとに、たて1本の線にならべる。読むだけ ---- */
-var roadItems=null,roadAt=0,roadBusy=false,roadCats=[],rdFocus="";
+var roadItems=null,roadAt=0,roadBusy=false,roadCats=[],rdFocus="",roadShut=[];
 function demoRoad(){
   var n=new Date(),m=function(k){var d=new Date(n.getFullYear(),n.getMonth()+k,1);return d.getFullYear()+"-"+pad(d.getMonth()+1)};
   return [
@@ -2043,10 +2103,19 @@ function drawRoad(){
       if(foc&&hit(x)){cnt++;r.style.setProperty("--c",rdCol(foc))}
       if(x.kind==="grow"){r.appendChild(el("span","rdg","成長"));r.appendChild(el("span","",(x.label||(x.day?(d.getMonth()+1)+"/"+x.day:""))+(x.label||x.day?" ":"")+x.title))}
       else{r.appendChild(el("span","rdd",x.label||(x.day?(d.getMonth()+1)+"/"+x.day:(d.getMonth()+1)+"月")));r.appendChild(el("span","",x.title))}
+      if(x.done){r.classList.add("fin");r.lastChild.insertBefore(el("span","ck","✓"),r.lastChild.firstChild)}
+      if(x.key&&x.kind!=="grow"){r.classList.add("tap");r.tabIndex=0;r.setAttribute("role","button");r.dataset.k=x.key;r.addEventListener("click",function(){openDone(x)});r.addEventListener("keydown",function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();openDone(x)}})}
       it.appendChild(r);
     });
-    if(!list.length)it.appendChild(el("div","rdnone","—"));
+    var gh=props.filter(function(x){return x.act!=="shut"&&(x.fix?x.from:x.date).slice(0,7)===ym});
+    gh.forEach(function(x){it.appendChild(propGhost(x,foc))});
+    if(!list.length&&!gh.length)it.appendChild(el("div","rdnone","—"));
     row.appendChild(ml);row.appendChild(ln);row.appendChild(it);box.appendChild(row);
+  }
+  if(roadShut.length){
+    var sl=el("div","shutl","しまったもの");
+    roadShut.forEach(function(c){var b=el("button","",c+"　出す");b.type="button";b.addEventListener("click",function(){sendShut(c,false)});sl.appendChild(b)});
+    box.appendChild(sl);
   }
   /* 開いたときは今月が一番上（年の見出しが少し見える所）。読み直しのときは、今の見ている所のまま */
   var nn=box.querySelector(".rdm.now");if(nn&&vis){box.scrollTop=rdOff(nn,box)+(rdRel!=null?rdRel:-30);box.dataset.ok="1"}else box.dataset.ok="";
@@ -2056,7 +2125,7 @@ function drawRoad(){
 function rdCats(){
   var n=new Date(),lo=n.getFullYear()+"-"+pad(n.getMonth()+1),d=new Date(n.getFullYear(),n.getMonth()+12,1),hi=d.getFullYear()+"-"+pad(d.getMonth()+1),has={};
   (roadItems||[]).forEach(function(x){if(x.ym>=lo&&x.ym<=hi&&x.c)has[x.c]=1});
-  return roadCats.filter(function(c){return has[c]});
+  return roadCats.filter(function(c){return has[c]&&roadShut.indexOf(c)<0});
 }
 function rdCol(c){var i=roadCats.indexOf(c);return c==="そのほか"||i<0?"#8e8e93":TMCOL[i%TMCOL.length]}
 function rdStep(k){
@@ -2074,24 +2143,25 @@ $("rdlist").addEventListener("touchend",function(ev){
 },{passive:true});
 function roadStatus(t){$("rdst").textContent=t||""}
 function loadRoad(force){
-  if(DEMO){roadItems=demoRoad();roadCats=["簿記","仕事・転職","家族・おでかけ","育児・家事","そのほか"];roadItems.forEach(function(x){x.c=/面談|入社/.test(x.title)?"仕事・転職":/簿記/.test(x.title)?"簿記":/石垣/.test(x.title)?"家族・おでかけ":"育児・家事"});drawRoad();return}
+  if(DEMO){if(roadItems){drawRoad();return}roadItems=demoRoad();roadItems.forEach(function(x,i){x.key="m"+i});roadCats=["簿記","仕事・転職","家族・おでかけ","育児・家事","そのほか"];roadItems.forEach(function(x){x.c=/面談|入社/.test(x.title)?"仕事・転職":/簿記/.test(x.title)?"簿記":/石垣/.test(x.title)?"家族・おでかけ":"育児・家事"});drawRoad();return}
   if(!token){$("tok").hidden=false;return}
   if(roadBusy||(!force&&roadItems&&Date.now()-roadAt<10*60*1000))return;
   roadBusy=true;if(!roadItems)drawRoad();roadStatus("読んでいます…");
   api({api:"calRoad"}).then(function(r){
     roadBusy=false;
     if(!r||!r.ok||!Array.isArray(r.items)){roadStatus((r&&r.message)||"読めませんでした");if(!roadItems)drawRoad();return}
-    roadItems=r.items.filter(function(x){return x&&/^\d{4}-\d{2}$/.test(x.ym)&&typeof x.title==="string"}).map(function(x){return {ym:x.ym,day:+x.day||0,label:String(x.label||""),kind:x.kind==="own"||x.kind==="grow"?x.kind:"std",title:x.title,c:typeof x.cat==="string"?x.cat:""}});
+    roadItems=r.items.filter(function(x){return x&&/^\d{4}-\d{2}$/.test(x.ym)&&typeof x.title==="string"}).map(function(x){return {ym:x.ym,day:+x.day||0,label:String(x.label||""),kind:x.kind==="own"||x.kind==="grow"?x.kind:"std",title:x.title,c:typeof x.cat==="string"?x.cat:"",key:typeof x.key==="string"?x.key:"",done:!!x.done}});
+    roadShut=Array.isArray(r.shut)?r.shut.map(String):[];
     roadCats=Array.isArray(r.cats)?r.cats.map(String):[];
-    roadAt=Date.now();set("cal_road",JSON.stringify({items:roadItems,cats:roadCats}));roadStatus("");drawRoad();
+    roadAt=Date.now();set("cal_road",JSON.stringify({items:roadItems,cats:roadCats,shut:roadShut}));roadStatus("");drawRoad();
   }).catch(function(){roadBusy=false;roadStatus("読めませんでした（電波を確かめてください）");if(!roadItems)drawRoad()});
 }
 function showTab(t){ /* t：""＝カレンダー、"rd"＝先の見通し、"tm"＝時間（true は "rd"。2026-12-07p） */
-  if(t===true)t="rd";t=t||"";$("calsh").hidden=true;$("dpk").hidden=true;
+  if(t===true)t="rd";t=t||"";$("calsh").hidden=true;$("prsh").hidden=true;$("dnsh").hidden=true;$("dpk").hidden=true;
   var app=$("app");app.classList.toggle("rd",t==="rd");app.classList.toggle("tm",t==="tm");
   $("tbcal").setAttribute("aria-selected",t===""?"true":"false");$("tbroad").setAttribute("aria-selected",t==="rd"?"true":"false");$("tbtime").setAttribute("aria-selected",t==="tm"?"true":"false");
   if(t==="rd"){
-    if(!roadItems&&!DEMO){try{var c=JSON.parse(get("cal_road")||"null");if(c&&Array.isArray(c.items)){roadItems=c.items;roadCats=Array.isArray(c.cats)?c.cats:[]}}catch(e){}}
+    if(!roadItems&&!DEMO){try{var c=JSON.parse(get("cal_road")||"null");if(c&&Array.isArray(c.items)){roadItems=c.items;roadCats=Array.isArray(c.cats)?c.cats:[];roadShut=Array.isArray(c.shut)?c.shut:[]}}catch(e){}}
     drawRoad();loadRoad(false);
   }
   if(t==="tm"){
@@ -2099,7 +2169,7 @@ function showTab(t){ /* t：""＝カレンダー、"rd"＝先の見通し、"tm"
     drawTime();loadTime(false);
   }
 }
-$("tbcal").addEventListener("click",function(){var a=$("app");if(a.classList.contains("rd")||a.classList.contains("tm"))showTab("");else{$("calsh").hidden=true;$("today").click()}}); /* カレンダーを見ている時にもう一度押す＝今日（2026-12-07q） */
+$("tbcal").addEventListener("click",function(){var a=$("app");if(a.classList.contains("rd")||a.classList.contains("tm"))showTab("");else if(props.length&&$("prsh").hidden&&$dayv.hidden)openProp();else{closeSheet();$("calsh").hidden=true;$("today").click()}}); /* カレンダーを見ている時にもう一度押す＝今日（2026-12-07q） */
 function calshToggle(foot){var h=$("calsh");if(h.hidden){closeSheet();$("cfg").hidden=true;renderCals();h.style.bottom=Math.round(window.innerHeight-foot.getBoundingClientRect().top+6)+"px";h.hidden=false}else h.hidden=true}
 $("calbtn").addEventListener("click",function(){calshToggle($("bar"))});
 $("dvcal").addEventListener("click",function(){calshToggle(document.querySelector("#dayv .dvh"))});
@@ -2116,6 +2186,184 @@ $("tabs").addEventListener("touchend",function(ev){
 $("tabs").addEventListener("click",function(ev){if(Date.now()-tbswAt<450){ev.stopPropagation();ev.preventDefault()}},true);
 $("tbroad").addEventListener("click",function(){if($("app").classList.contains("rd")){$("rdlist").scrollTop=0;loadRoad(true)}else showTab("rd")});
 $("tbtime").addEventListener("click",function(){if($("app").classList.contains("tm")){$("tmbody").scrollTop=0;loadTime(true)}else showTab("tm")});
+
+/* ---- 提案（2026-12-25a）：「提案」シートの、まだ判断していない案。見回りはシートに直接書くので rev は動かない → 開いた時・見えるようになった時・10分おきに読む ---- */
+function propDay(d,l){return l||(d.length>7?+d.slice(5,7)+"/"+ +d.slice(8,10):+d.slice(5,7)+"月")}
+function propGroups(){var o=[],at={};props.forEach(function(x){if(at[x.group]==null){at[x.group]=o.length;o.push([])}o[at[x.group]].push(x)});return o}
+function setProps(L){
+  props=(Array.isArray(L)?L:[]).filter(function(x){return x&&typeof x.id==="string"&&typeof x.title==="string"&&/^\d{4}-\d{2}(-\d{2})?$/.test(x.date)&&(!x.fix||/^\d{4}-\d{2}(-\d{2})?$/.test(x.from))});
+  var n=propGroups().length;$("prn").textContent=n;$("prn").hidden=$("prdot").hidden=!n;
+  $("tbcal").setAttribute("aria-label",n?"カレンダー。提案が"+n+"件":"カレンダー");
+  if($("app").classList.contains("rd"))drawRoad();
+}
+function loadProp(){
+  if(DEMO||!token||propBusy)return;
+  propBusy=true;propAt=Date.now();
+  api({api:"calProp"}).then(function(r){propBusy=false;if(r&&r.ok&&!propSending&&$("prsh").hidden)setProps(r.items)}).catch(function(){propBusy=false});
+}
+setInterval(function(){if(!document.hidden&&Date.now()-propAt>590000)loadProp()},60000);
+function propLine(x){ /* 日付とタイトル。直す案は、前の日付・前のタイトルを消し線で */
+  var d=el("span","prd"),t=el("span","prt");
+  if(x.fix&&x.from!==x.date){d.appendChild(el("s","",propDay(x.from,"")));d.appendChild(document.createElement("br"))}
+  d.appendChild(document.createTextNode(propDay(x.date,x.label)));
+  if(x.fix&&x.was&&x.was!==x.title){t.appendChild(el("s","",x.was));t.appendChild(document.createElement("br"))}
+  t.appendChild(document.createTextNode(x.title));
+  return [d,t];
+}
+function openProp(){
+  var g=propGroups()[0];if(!g){$("prsh").hidden=true;return}
+  closeSheet();$("cfg").hidden=true;$("calsh").hidden=true;propOff={};
+  $("prh").textContent=g[0].head;$("prw").textContent=g[0].why;$("prw").hidden=!g[0].why;
+  var box=$("prl");box.textContent="";
+  g.forEach(function(x){
+    var b=el("button","prr"),q=propLine(x);b.type="button";b.setAttribute("role","checkbox");b.setAttribute("aria-checked","true");
+    if(x.act==="shut")q[0].textContent="";
+    if(x.miss)q[1].appendChild(el("small","","届いていなければ："+x.miss));
+    b.appendChild(el("i","","✓"));b.appendChild(q[0]);b.appendChild(q[1]);
+    b.addEventListener("click",function(){propOff[x.id]=!propOff[x.id];b.setAttribute("aria-checked",propOff[x.id]?"false":"true");propBtn(g)});
+    box.appendChild(b);
+  });
+  propBtn(g);
+  $("prok").onclick=function(){sendProp(g,g.filter(function(x){return !propOff[x.id]}))};
+  $("prno").onclick=function(){sendProp(g,[])};
+  $("prsh").style.bottom=Math.round(window.innerHeight-$("tabs").getBoundingClientRect().top+6)+"px";$("prsh").hidden=false;$("prsh").scrollTop=0;
+}
+function propBtn(g){var n=g.filter(function(x){return !propOff[x.id]}).length;var a=g[0].act,w=a==="ask"?"終わった":a==="shut"?"しまう":"OK";$("prok").textContent=n===g.length?w:"選んだ"+n+"つを "+w;$("prno").textContent=propNo(g[0]);$("prok").disabled=propSending||!n;$("prno").disabled=propSending}
+function sendProp(seen,yes){
+  if(propSending)return;
+  if(yes.length&&(yes[0].act==="ask"||yes[0].act==="shut"))var party=yes;
+  var ids=function(a){return a.map(function(x){return x.id})},open=!$("prsh").hidden,again=function(L,msg){propSending=false;setProps(L);toast(msg);if(open){if(props.length)openProp();else $("prsh").hidden=true}};
+  propSending=true;$("prok").disabled=$("prno").disabled=true;document.querySelectorAll(".prg button").forEach(function(b){b.disabled=true});
+  if(DEMO){var S=ids(seen);if(party&&party[0].act==="ask")celebrate();again(props.filter(function(x){return S.indexOf(x.id)<0}),yes.length?"節目を"+yes.length+"つ反映しました":"見送りました");return}
+  api({api:"calPropSet",seen:ids(seen),yes:ids(yes)}).then(function(r){
+    if(!r||!r.ok){again(props,(r&&r.message)||"反映できませんでした");return}
+    again(r.items,r.message);if(party&&party[0].act==="ask")celebrate();if(yes.length){roadAt=0;if($("app").classList.contains("rd"))loadRoad(true)}
+  }).catch(function(){again(props,"反映できたか分かりません。読み直します");loadProp();roadAt=0});
+}
+function propNo(x){return x.act==="ask"?"まだ":x.act==="shut"?"まだ続ける":"見送る"}
+function propGhost(x,foc){
+  var g=el("div","prg"+(foc&&x.cat!==foc?" dim":"")),r=el("div","rdi"),q=propLine(x),b=el("div","prb"),y=el("button","ok",x.act==="ask"?"終わった":"OK"),n=el("button","",propNo(x));
+  q[0].className="prd";r.appendChild(q[0]);r.appendChild(q[1]);g.appendChild(r);
+  y.type=n.type="button";y.disabled=n.disabled=propSending;
+  y.addEventListener("click",function(){sendProp([x],[x])});n.addEventListener("click",function(){sendProp([x],[])});
+  b.appendChild(y);b.appendChild(n);g.appendChild(b);return g;
+}
+$("prx").addEventListener("click",function(){$("prsh").hidden=true});
+
+/* ---- 終わった・しまう（2026-12-25a）：節目を押す → 「終わった」→ 線の上で花が咲く。そのことがらの節目が全部終わったら、大きなお祝いと、ふり返りのカード ---- */
+var dnBusy=false;
+function dnShow(){$("dnsh").style.bottom=Math.round(window.innerHeight-$("tabs").getBoundingClientRect().top+6)+"px";$("dnsh").hidden=false}
+function openDone(x){
+  if(dnBusy)return;closeSheet();$("dng").hidden=true;
+  $("dnh").textContent=x.title;$("dnp").textContent=x.label||(+x.ym.slice(5,7))+(x.day?"/"+x.day:"月");
+  $("dnok").textContent=x.done?"終わっていないにもどす":"終わった";$("dnok").disabled=false;$("dnno").textContent="閉じる";
+  $("dnok").onclick=function(){sendDone(x,!x.done)};$("dnno").onclick=function(){$("dnsh").hidden=true};
+  dnShow();
+}
+/* そのことがらに、まだの節目（自分・標準）が残っていないか */
+function catFinished(c){var L=(roadItems||[]).filter(function(y){return y.c===c&&y.kind!=="grow"});return !!c&&c!=="そのほか"&&roadShut.indexOf(c)<0&&L.some(function(y){return y.done})&&L.every(function(y){return y.done})&&!props.some(function(p){return p.cat===c})}
+function sendDone(x,on){
+  if(dnBusy)return;dnBusy=true;$("dnok").disabled=true;
+  var fin=function(){
+    dnBusy=false;$("dnsh").hidden=true;x.done=on;roadItems.forEach(function(y){if(y.key===x.key)y.done=on});if(!DEMO)set("cal_road",JSON.stringify({items:roadItems,cats:roadCats,shut:roadShut}));drawRoad();
+    if(!on){toast("もどしました");return}
+    if(catFinished(x.c)){celebrate();openShut(x.c)}else bloom(x.key);
+  };
+  if(DEMO){fin();return}
+  api({api:"calDone",key:x.key,on:on}).then(function(r){if(r&&r.ok)fin();else{dnBusy=false;$("dnok").disabled=false;toast((r&&r.message)||"できませんでした")}}).catch(function(){dnBusy=false;$("dnok").disabled=false;toast("できませんでした（電波を確かめてください）")});
+}
+function openShut(c){
+  $("dnh").textContent=c+"、やりきった！";$("dnp").textContent="";
+  var n=roadItems.filter(function(y){return y.c===c&&y.done}).length,g=$("dng");
+  var stat=function(){
+    g.textContent="";var a=el("div","","終わった節目");a.insertBefore(el("b","",n+"つ"),a.firstChild);g.appendChild(a);
+    var i=timeData?timeData.cats.indexOf(c):-1,m=0;if(i>=0)timeData.rows.forEach(function(q){if(q[1]===i)m+=q[2]});
+    if(m){var b=el("div","","カレンダーの時間");b.insertBefore(el("b","",Math.round(m/60)+"時間"),b.firstChild);g.appendChild(b)}
+  };
+  if(!timeData&&!DEMO){try{var t=JSON.parse(get("cal_time")||"null");if(okTime(t))timeData=t}catch(e){}}
+  stat();g.hidden=false;
+  $("dnok").textContent="しまう";$("dnok").disabled=false;$("dnno").textContent="まだ続ける";
+  $("dnok").onclick=function(){sendShut(c,true)};$("dnno").onclick=function(){$("dnsh").hidden=true};
+  dnShow();
+}
+function sendShut(c,on){
+  if(dnBusy)return;dnBusy=true;$("dnok").disabled=true;
+  var fin=function(){dnBusy=false;$("dnsh").hidden=true;roadShut=roadShut.filter(function(y){return y!==c});if(on)roadShut.push(c);if(!DEMO)set("cal_road",JSON.stringify({items:roadItems,cats:roadCats,shut:roadShut}));drawRoad();toast(on?c+"をしまいました":c+"を出しました")};
+  if(DEMO){fin();return}
+  api({api:"calDone",cat:c,on:on}).then(function(r){if(r&&r.ok)fin();else{dnBusy=false;$("dnok").disabled=false;toast((r&&r.message)||"できませんでした")}}).catch(function(){dnBusy=false;$("dnok").disabled=false;toast("できませんでした（電波を確かめてください）")});
+}
+$("dnx").addEventListener("click",function(){$("dnsh").hidden=true});
+
+/* ---- お祝いの絵（canvas）。画面の動きを減らす設定の人には出さない ---- */
+var CELC=["#1d9e75","#ef9f27","#d4537e","#378add","#7c6bd6"],celRun=0;
+function celPlay(ms,frame){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  var c=$("celv"),me=++celRun,k=Math.min(window.devicePixelRatio||1,2);c.hidden=false;
+  var w=c.clientWidth,h=c.clientHeight,g=c.getContext("2d"),t0=performance.now(),last=t0;c.width=w*k;c.height=h*k;
+  (function step(t){
+    if(me!==celRun)return;var e=t-t0,dt=Math.min(50,t-last)/1000;last=t;
+    g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);
+    if(e>ms||document.hidden){c.hidden=true;return}
+    g.globalAlpha=1;frame(g,Math.max(0,e)/1000,dt,w,h,Math.min(1,(ms-e)/500));requestAnimationFrame(step);
+  })(t0);
+}
+function celBits(){ /* 粒：動かして描く。kind 0＝丸、1＝紙 */
+  var P=[];
+  return {add:function(x,y,vx,vy,o){P.push({x:x,y:y,vx:vx,vy:vy,g:o.g,l:o.l,a:0,r:o.r,c:o.c||CELC[P.length%5],p:!!o.p,d:o.d||0,s:Math.random()*6})},
+    draw:function(g,dt,f){P=P.filter(function(q){return q.a<q.l});P.forEach(function(q){q.a+=dt;q.vy+=q.g*dt;q.vx*=1-q.d*dt;q.vy*=1-q.d*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;g.globalAlpha=f*Math.max(0,Math.min(1,(q.l-q.a)*2));g.fillStyle=q.c;
+      if(q.p){g.save();g.translate(q.x,q.y);g.rotate(q.s+q.a*5);g.scale(1,Math.cos(q.s+q.a*8));g.fillRect(-q.r,-q.r*.7,q.r*2,q.r*1.4);g.restore()}else{g.beginPath();g.arc(q.x,q.y,q.r,0,7);g.fill()}});g.globalAlpha=f}};
+}
+/* 節目1つ：線の上で花が咲く */
+function bloom(key){
+  var r=document.querySelector('.rdi[data-k="'+key+'"]');if(!r)return;
+  var a=$("celv").parentNode.getBoundingClientRect(),q=r.getBoundingClientRect(),n=r.closest(".rdm").querySelector(".rdln").getBoundingClientRect(),x=n.left-a.left+10,y=q.top-a.top+q.height/2,B=celBits(),shot=false;
+  celPlay(1500,function(g,t,dt){
+    if(!shot&&t>.35){shot=true;for(var i=0;i<16;i++){var v=i/16*6.283;B.add(x,y,Math.cos(v)*120,Math.sin(v)*120,{g:60,l:.9,r:3,d:2})}}
+    var z=Math.min(1,t/.35);z=z<1?z*(2-z)*1.15:1+.15*Math.max(0,1-(t-.35)*5);g.globalAlpha=Math.max(0,Math.min(1,(1.4-t)*3));
+    g.save();g.translate(x,y);g.rotate(t*.8);g.scale(z,z);for(var j=0;j<6;j++){g.rotate(6.283/6);g.fillStyle="#d4537e";g.beginPath();g.ellipse(0,-11,6,9,0,0,7);g.fill()}g.fillStyle="#ef9f27";g.beginPath();g.arc(0,0,6,0,7);g.fill();g.restore();
+    B.draw(g,dt,1);
+  });
+}
+/* ことがら全部：花火・くす玉・シャンパンが、かわるがわる */
+function celebrate(){
+  var m=/[?&]cel=([0-2])/.exec(location.search),i=m?+m[1]:(+(get("cal_cel")||0)||0)%3;if(!m)set("cal_cel",String(i+1));
+  [celFire,celBall,celWine][i]();
+}
+function celFire(){
+  var B=celBits(),S=[[.3,.3,.45],[.7,.22,.9],[.45,.42,1.4],[.78,.4,1.8],[.22,.2,2.2]],on=[];
+  celPlay(3600,function(g,t,dt,w,h,f){
+    S.forEach(function(s,i){
+      var u=(t-(s[2]-.45))/.45,x=s[0]*w,y=s[1]*h;
+      if(u>0&&u<1){g.globalAlpha=f;g.fillStyle=CELC[i];g.beginPath();g.arc(x,h*.8+(y-h*.8)*u*(2-u),2.5,0,7);g.fill()}
+      if(u>=1&&!on[i]){on[i]=1;for(var j=0;j<56;j++){var a=j/56*6.283,v=j%2?210:130;B.add(x,y,Math.cos(a)*v,Math.sin(a)*v,{g:70,l:1.5,r:2.6,d:1.6,c:j%2?CELC[i]:CELC[(i+1)%5]})}}
+    });B.draw(g,dt,f);
+  });
+}
+function celBall(){
+  var B=celBits(),open=false;
+  celPlay(3800,function(g,t,dt,w,h,f){
+    var x=w/2,y=Math.min(1,t/.5);y=-50+(h*.17+50)*y*(2-y);var o=Math.max(0,Math.min(1,(t-.8)/.3)),R=44;g.globalAlpha=f;
+    if(o>0&&!open){open=true;for(var i=0;i<90;i++)B.add(x+(Math.random()-.5)*60,y,(Math.random()-.5)*300,Math.random()*120-60,{g:190,l:2.8,r:4.5,d:1,p:true})}
+    g.strokeStyle="#b7791f";g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,y-R);g.stroke();
+    if(o>0){var L=170*Math.min(1,o),bw=42;g.fillStyle="#fff";g.fillRect(x-bw/2,y-8,bw,L);g.strokeStyle="#d85a30";g.strokeRect(x-bw/2,y-8,bw,L);if(o===1){g.fillStyle="#d85a30";g.font="700 24px sans-serif";g.textAlign="center";"おめでとう".split("").forEach(function(c,i){g.fillText(c,x,y+24+i*30)})}}
+    [-1,1].forEach(function(s){g.save();g.translate(x,y-R);g.rotate(-s*o*1.05);g.beginPath();g.arc(0,R,R,-1.571,1.571,s<0);g.closePath();g.fillStyle=s<0?"#ef9f27":"#f3b550";g.fill();g.restore()});
+    B.draw(g,dt,f);
+  });
+}
+function celWine(){
+  var B=celBits(),pop=false,ac=0;
+  celPlay(3800,function(g,t,dt,w,h,f){
+    var x=w/2,y=h*.5,s=t<.8?Math.sin(t*50)*.05*Math.min(1,t*2):0;g.globalAlpha=f;
+    if(t>.8){if(!pop){pop=true;for(var i=0;i<50;i++)B.add(x,y-84,(Math.random()-.5)*330,-260-Math.random()*260,{g:420,l:2.4,r:4,p:true})}
+      ac+=dt;while(ac>.012&&t<2.4){ac-=.012;B.add(x+(Math.random()-.5)*12,y-82,(Math.random()-.5)*150,-190-Math.random()*200,{g:430,l:1.5,r:2+Math.random()*3,c:Math.random()<.5?"#fbe3a8":"#f5c75d"})}}
+    g.save();g.translate(x,y);g.rotate(s);
+    g.fillStyle="#1f5f45";g.beginPath();g.moveTo(-9,-78);g.lineTo(-9,-38);g.quadraticCurveTo(-27,-18,-27,8);g.lineTo(-27,74);g.quadraticCurveTo(-27,82,-19,82);g.lineTo(19,82);g.quadraticCurveTo(27,82,27,74);g.lineTo(27,8);g.quadraticCurveTo(27,-18,9,-38);g.lineTo(9,-78);g.closePath();g.fill();
+    g.fillStyle="#ef9f27";g.fillRect(-10,-80,20,30);g.fillStyle="#fbf3dc";g.fillRect(-27,18,54,36);g.fillStyle="#b7791f";g.font="700 20px sans-serif";g.textAlign="center";g.fillText("祝",0,43);
+    if(!pop){g.fillStyle="#c9a06a";g.fillRect(-7,-94,14,15)}g.restore();
+    if(pop){var u=t-.8;g.save();g.translate(x+70*u,y-90-520*u+330*u*u);g.rotate(u*9);g.fillStyle="#c9a06a";g.fillRect(-7,-8,14,16);g.restore()}
+    B.draw(g,dt,f);
+  });
+}
 
 /* ---- 時間（下のタブ。2026-12-07p）：GAS が日ごと・ことがらごとに足した「分」を、期間でしぼって出す。読むだけ ---- */
 var timeData=null,timeAt=0,timeBusy=false,tmPer="w",tmSel=-1,tmPos=-1,tmView=null,tmFrom="",tmTo="";
@@ -2319,6 +2567,10 @@ buildMonth(false);
 if(!DEMO){
   try{var c0=JSON.parse(get("cal_cache")||"null");if(c0&&c0.ok&&token){applyData(c0);renderCals();redraw()}}catch(e){}
 }
+if(DEMO)(function(){
+  var y=now.getFullYear()+1,P=function(i,g,h,d,l,t,w,o){var x={id:i,group:g,act:"add",head:h,date:d,label:l,title:t,why:w,cat:"家族・おでかけ",fix:false,from:"",was:"",miss:""};for(var k in o||{})x[k]=o[k];return x};
+  setProps([P("d1","旅行","家族・おでかけの節目","" +y+"-02","","春の旅行の行き先を決める","石垣島のあとの節目がありません",{miss:"日帰りの案に変える"}),P("d2","旅行","家族・おでかけの節目",y+"-03-31","3/31","<b>1歳</b>のお祝い"),P("d3","起業","起業の節目",y+"-05","5月〜","司法書士の検討","決めたことと、日付がちがいます",{cat:"起業",fix:true,from:y+"-01-10",was:"司法書士の検討"})]);
+})();
 load();busyMark();startFast();
 var q0=/[?&]q=([^&]+)/.exec(location.search);
 if(q0)openSearch(decodeURIComponent(q0[1]));
