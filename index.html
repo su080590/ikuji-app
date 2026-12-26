@@ -275,6 +275,19 @@
   .nt .nx { font-size: 14px; line-height: 1.6; margin-top: 2px; white-space: pre-wrap; }
   .nt a { color: var(--p); font-size: 13px; }
   .nt.new { background: #faf9ff; }
+  /* 最近の献立：料理ごとの材料（押すと直せる。12-26d） */
+  .mlT { font-size: 12px; color: #333; line-height: 1.5; margin-top: 8px; }
+  .mlT b { font-weight: 600; margin-right: 6px; }
+  .dish { display: block; width: 100%; text-align: left; background: #f7f6fc; color: var(--ink); border-radius: 10px; padding: 8px 10px; margin-top: 5px; min-height: 44px; font-size: 14px; font-weight: 600; line-height: 1.45; }
+  .dish small { display: block; font-size: 12px; font-weight: 400; color: #555; }
+  .dish i { font-style: normal; font-size: 11px; font-weight: 400; border-radius: 999px; padding: 1px 7px; margin-left: 6px; background: #fff4e5; color: #b45309; }
+  .dish i.day { background: var(--pl); color: #2b2650; }
+  #ingW { font-size: 14px; margin: 4px 2px 6px; }
+  #ingW span { color: var(--mute); font-size: 12px; margin-left: 8px; }
+  #ingC { max-height: 34vh; overflow-y: auto; }
+  #ingC button { min-height: 40px; background: var(--pl); color: #2b2650; border-radius: 999px; padding: 0 12px; margin: 0 6px 6px 0; font-size: 14px; }
+  #ingC button::after { content: '×'; margin-left: 7px; color: var(--mute); }
+  #ingE { color: var(--warn); font-size: 13px; min-height: 18px; margin: 2px; }
   .chk { background: #fff4e5; border: 1px solid #f5c27a; border-radius: 14px; padding: 8px 12px; margin-bottom: 7px; font-size: 14px; line-height: 1.5; }
   .chk .ct { font-weight: 600; color: #b45309; font-size: 13px; }
   .chk .why { font-size: 12px; color: #8a6d3b; margin-top: 2px; }
@@ -543,6 +556,12 @@
         <div class="row"><input id="foodMemo" class="wide" placeholder="メモ（空でもOK。例：よく食べた）"></div>
         <button class="go" id="foodGo">記録</button>
       </div>
+      <div id="p-材料" class="panel" hidden>
+        <div id="ingW"></div><div id="ingC"></div>
+        <div class="row" style="flex-wrap:nowrap"><input id="ingIn" class="wide" style="min-width:0;flex:1" placeholder="材料を足す" enterkeyhint="done"><button class="small" id="ingAdd" style="flex:none">足す</button></div>
+        <div id="ingE" aria-live="polite"></div>
+        <div class="row"><button class="go" id="ingDay" style="flex:1">この日だけ</button><button class="go" id="ingAll" style="flex:1">いつもこの材料</button></div>
+      </div>
       <div id="p-うんち" class="panel" hidden>
         <div class="row"><input id="poopMemo" class="wide" placeholder="メモ（空でもOK。例：量が多い）"></div>
         <div class="grid3"><button data-st="ふつう">ふつう</button><button data-st="やわらかめ">やわらかめ</button><button data-st="かため">かため</button></div>
@@ -612,7 +631,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-26c';
+  var VERSION = '2026-12-26d';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -1047,7 +1066,7 @@
     talkDay = j.day || ''; talkDayShow(); talkPrev = j.carry; talkN = j.n; talkAdd('me', j.text); talkAdd('ai', j.reply);
   }
   // 記録の中身は下からせり上がる画面に
-  var PTITLE = { 'ミルク': 'ミルクの量', '母乳': '母乳', '離乳食': '離乳食', 'うんち': 'うんちの様子（えらばなくてもOK）', '買った': '買ったもの', 'のこり': 'のこりの設定', 'いつ': '時刻をえらぶ', 'しゃべる': 'しゃべって入れる', '体重': '体重', '身長': '身長・頭囲', 'メモ': 'メモ' };
+  var PTITLE = { 'ミルク': 'ミルクの量', '母乳': '母乳', '離乳食': '離乳食', 'うんち': 'うんちの様子（えらばなくてもOK）', '買った': '買ったもの', 'のこり': 'のこりの設定', 'いつ': '時刻をえらぶ', 'しゃべる': 'しゃべって入れる', '材料': '材料をなおす', '体重': '体重', '身長': '身長・頭囲', 'メモ': 'メモ' };
   function closePanels() {
     vrCancel(); vrNote(''); // 録音中なら捨てる（12-11b）
     show('panelBg', false);
@@ -1055,7 +1074,7 @@
     document.querySelectorAll('#kinds button').forEach(function (b) { b.classList.remove('on'); });
   }
   var panelAt = 0;
-  function openPanel(k) { closePanels(); $('p-' + k).hidden = false; setT('pTitle', PTITLE[k] || k); show('whenRow', k !== '買った' && k !== 'のこり' && k !== 'しゃべる'); show('panelBg', true); panelAt = Date.now(); }
+  function openPanel(k) { closePanels(); $('p-' + k).hidden = false; setT('pTitle', PTITLE[k] || k); show('whenRow', k !== '買った' && k !== 'のこり' && k !== 'しゃべる' && k !== '材料'); show('panelBg', true); panelAt = Date.now(); }
   // キャンセルしたら、えらんだ時刻は「今」に戻す（次の押すだけのボタンに、前の時刻が残らないように）
   $('pCancel').addEventListener('click', function () { closePanels(); useNow(); });
   $('panelBg').addEventListener('click', function (e) { if (e.target === this && Date.now() - panelAt > 500) { closePanels(); useNow(); } });
@@ -1596,7 +1615,17 @@
     if (f.guide) f.guide.items.forEach(function (it) { var s = document.createElement('span'); s.className = 'gi'; s.innerHTML = '<b></b>'; s.querySelector('b').textContent = it[0]; s.appendChild(document.createTextNode(it[1])); gd.appendChild(s); });
     setT('fd-note', f.guide ? f.guide.note : '');
     var ml = $('m-meals'); ml.innerHTML = '';
-    f.meals.forEach(function (m) { var e = document.createElement('div'); e.className = 'meal'; e.style.fontSize = '12px'; e.textContent = m.at + '　' + m.detail; ml.appendChild(e); });
+    f.meals.forEach(function (m) {
+      var e = document.createElement('div');
+      if (!m.dishes) { e.className = 'meal'; e.style.fontSize = '12px'; e.textContent = m.at + '　' + m.detail; ml.appendChild(e); return; } // 版68までのサーバー
+      e.className = 'mlT'; var b = document.createElement('b'); b.textContent = m.at; e.appendChild(b); e.appendChild(document.createTextNode(m.plain.join('・'))); ml.appendChild(e);
+      m.dishes.forEach(function (x) {
+        var d = document.createElement('button'), g = x.day ? 'この日だけ' : x.st === 'Claude案' ? 'Claude案' : x.st === '未' ? '材料はまだ' : ''; d.type = 'button'; d.className = 'dish';
+        d.appendChild(document.createTextNode(x.n)); if (g) { var i = document.createElement('i'); i.textContent = g; if (x.day) i.className = 'day'; d.appendChild(i); }
+        var sm = document.createElement('small'); sm.textContent = x.foods.join('・') || '—'; d.appendChild(sm);
+        d.addEventListener('click', function () { ingOpen(x.n, x.foods, m.t, m.at); }); ml.appendChild(d);
+      });
+    });
     setT('fd-allL', '全部の食材（クリア ' + f.cleared + '/' + f.total + '・★ ' + f.starDone + '/' + f.starTotal + '）');
     chips($('fd-all'), f.all || f.remaining);
     // 食べたことのある食材を1つずつ（11-15b）。古い Apps Script（eaten がない）のときは出さない
@@ -1609,6 +1638,35 @@
     setT('fd-eatL', '食べたことのある食材（' + eat.length + '品）');
     show('fd-eatBox', eat.length > 0);
   }
+  // ---- 献立の材料をなおす（12-26d）：みよかの献立・しゃべろのお伺いから。「この日だけ」か「いつもこの材料」 ----
+  var ing = null;
+  function ingOpen(name, foods, t, at) {
+    openPanel('材料'); ing = { name: name, foods: foods.slice(), t: t || 0 };
+    var w = $('ingW'); w.innerHTML = ''; var b = document.createElement('b'), s = document.createElement('span'); b.textContent = name; s.textContent = at || ''; w.appendChild(b); w.appendChild(s);
+    $('ingIn').value = ''; setT('ingE', ''); show('ingDay', !!t); ingDraw();
+  }
+  function ingDraw() {
+    var c = $('ingC'); c.innerHTML = '';
+    ing.foods.forEach(function (f, i) { var b = document.createElement('button'); b.type = 'button'; b.textContent = f; b.setAttribute('aria-label', f + 'を外す'); b.addEventListener('click', function () { ing.foods.splice(i, 1); ingDraw(); }); c.appendChild(b); });
+  }
+  function ingAdd() {
+    $('ingIn').value.split(/[、,・+\s]+/).forEach(function (w) { if (w && ing.foods.indexOf(w) < 0) ing.foods.push(w); });
+    $('ingIn').value = ''; setT('ingE', ''); ingDraw();
+  }
+  function ingSend(name, foods, t, mode, back) {
+    setBusy(true); say(mode === 'ok' ? '確かめました…' : '直してます…');
+    call('apiMealFix', { name: name, foods: foods, t: t, mode: mode, who: getWho() }, function (res) { setBusy(false); say(res.message); if (curTab === 'ai') drawNotices(); afterChange(); }, function () { setBusy(false); if (back) back(); });
+  }
+  function ingSave(mode) {
+    if (busy || !ing) return;
+    ingAdd(); // 打ったまま「足す」を押していない分も入れる
+    if (!ing.foods.length) { setT('ingE', '材料を1つ以上入れてください'); return; }
+    var j = ing; closePanels(); ingSend(j.name, j.foods, j.t, mode);
+  }
+  $('ingAdd').addEventListener('click', ingAdd);
+  $('ingIn').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ingAdd(); } });
+  $('ingDay').addEventListener('click', function () { ingSave('day'); });
+  $('ingAll').addEventListener('click', function () { ingSave('all'); });
   document.querySelectorAll('#gwSeg button').forEach(function (b) { b.addEventListener('click', function () { gwMode = b.getAttribute('data-g'); segOn('gwSeg', b); drawStats(); }); });
   window.addEventListener('resize', function () { if (curTab === 'gr') { drawRhythm(); drawStats(); } });
 
@@ -1654,6 +1712,18 @@
     checksData.slice(0, 1).forEach(function (c) {
       var d = document.createElement('div'), when = c.at.replace(/^\d{4}\//, '').replace(/(\d+:\d+):\d+$/, '$1');
       d.className = 'chk';
+      if (c.menu) { // 献立の材料のお伺い（12-26d）
+        var mt = document.createElement('div'), mm = document.createElement('div'), mr = document.createElement('div'), fs = c.to.split('+');
+        mt.className = 'ct'; mt.textContent = 'この材料で合ってる？（' + (when ? when.split(' ')[0] + ' ' : '') + '献立）' + (checksData.length > 1 ? '　あと' + (checksData.length - 1) + '件' : '');
+        mm.textContent = '「' + c.menu + '」＝ ' + fs.join('・'); mr.className = 'row';
+        [['合ってる', ' fix', function () {
+          if (busy) return; var keep = checksData.slice(); checksData = checksData.filter(function (y) { return y !== c; }); drawNotices(); drawBadge();
+          ingSend(c.menu, fs, c.t, 'ok', function () { checksData = keep; if (curTab === 'ai') drawNotices(); drawBadge(); });
+        }], ['材料をなおす', '', function () { ingOpen(c.menu, fs, c.t, when); }]].forEach(function (a) {
+          var b = document.createElement('button'); b.className = 'small' + a[1]; b.textContent = a[0]; hap(b); b.addEventListener('click', a[2]); mr.appendChild(b);
+        });
+        d.appendChild(mt); d.appendChild(mm); d.appendChild(mr); cb.appendChild(d); return;
+      }
       var t = document.createElement('div'); t.className = 'ct'; t.textContent = 'この記録、確認してや（' + c.kind + ' ' + when + '）' + (checksData.length > 1 ? '　あと' + (checksData.length - 1) + '件' : '');
       var m = document.createElement('div');
       var memo = c.field === 'メモ';
