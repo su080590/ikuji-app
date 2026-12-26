@@ -63,6 +63,7 @@
   .vrec .vw { flex: 1; min-width: 0; height: 30px; display: flex; align-items: center; justify-content: flex-end; gap: 3px; overflow: hidden; }
   .vrec .vw i { flex: none; width: 3px; height: 3px; border-radius: 2px; background: var(--p); transition: height .08s linear; }
   .vrec .vt { flex: none; font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; }
+  #vrNote { font-size: 14px; line-height: 1.5; color: #b45309; margin: 0 2px 8px; } #vrNote small { color: var(--mute); font-size: 11px; }
   .vrec .vwait { flex: 1; font-size: 14px; color: var(--mute); padding-left: 4px; }
   .talkDay { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .talkDay[hidden] { display: none; }
@@ -611,7 +612,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-26a';
+  var VERSION = '2026-12-26b';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -820,12 +821,16 @@
   }
   // 効果音：つけたときに「ピロン」と短く鳴らす。マナーモード（消音）のときは鳴らない（audioSession を ambient に。iOS 17 以降）
   var actx = null;
+  // 音の設定（audioSession）は、ambient のままだと iPhone がマイクを断る（InvalidStateError）。マイクを使う間は auto にして、その間は ambient にもどさない（12-26b）
+  var micAt = 0; // マイクを頼んでから放すまで、頼んだ時刻が入る
+  function micHeld() { return !!vr || (micAt && Date.now() - micAt < 15000); }
+  function audioMode(t) { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch (e) {} }
   function audioUnlock() {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+    try { if (!micHeld()) audioMode('ambient');
       actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {}
   }
   function chime() {
-    try { if (!actx) return; var t0 = actx.currentTime;
+    try { if (!actx || micHeld()) return; audioMode('ambient'); var t0 = actx.currentTime; // 録音の間は鳴らさない（声に混ざる・マイクが止まるため）
       [880, 1320].forEach(function (f, i) { var o = actx.createOscillator(), g = actx.createGain(), s = t0 + i * 0.09;
         o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.16, s + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.16);
         o.connect(g); g.connect(actx.destination); o.start(s); o.stop(s + 0.18); }); } catch (e) {}
@@ -1040,7 +1045,7 @@
   // 記録の中身は下からせり上がる画面に
   var PTITLE = { 'ミルク': 'ミルクの量', '母乳': '母乳', '離乳食': '離乳食', 'うんち': 'うんちの様子（えらばなくてもOK）', '買った': '買ったもの', 'のこり': 'のこりの設定', 'いつ': '時刻をえらぶ', 'しゃべる': 'しゃべって入れる', '体重': '体重', '身長': '身長・頭囲', 'メモ': 'メモ' };
   function closePanels() {
-    vrCancel(); // 録音中なら捨てる（12-11b）
+    vrCancel(); vrNote(''); // 録音中なら捨てる（12-11b）
     show('panelBg', false);
     document.querySelectorAll('.panel').forEach(function (p) { p.hidden = true; });
     document.querySelectorAll('#kinds button').forEach(function (b) { b.classList.remove('on'); });
@@ -1105,19 +1110,36 @@
   var VOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function vrMime() { var c = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/aac']; for (var i = 0; i < c.length; i++) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} } return ''; }
   function vrEnd(v) { // 録音のうしろかたづけ（マイク・音の計り・タイマー）
-    clearInterval(v.tm); cancelAnimationFrame(v.raf);
+    clearInterval(v.tm); cancelAnimationFrame(v.raf); micAt = 0;
     try { v.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
     try { v.ac && v.ac.close(); } catch (e) {}
   }
   function vrDone(v) { if (v.box && v.box.parentNode) v.box.parentNode.removeChild(v.box); v.cfg.hide.forEach(function (el) { el.style.display = ''; }); }
+  // マイクが使えなかった時の知らせ：欄のすぐ上に出す（欄と 🎤 はそのまま使える）。小さい字は原因の名前（写真を送ってもらえば分かるように）
+  function vrNote(t, cfg, n) {
+    var o = $('vrNote'); if (o) o.parentNode.removeChild(o);
+    if (!t) return;
+    var d = document.createElement('div'); d.id = 'vrNote'; d.setAttribute('role', 'alert'); d.textContent = t;
+    if (n) { var m = document.createElement('small'); m.textContent = ' ' + n; d.appendChild(m); }
+    cfg.at.parentNode.insertBefore(d, cfg.at);
+  }
   function vrMsg(v, t) { v.box.innerHTML = '<span class="vwait"></span>'; v.box.firstChild.textContent = t; setTimeout(function () { vrDone(v); }, 2200); } // 知らせは、欄の所に少しだけ出す（シートの後ろに隠れないように）
   function vrStart(cfg) {
     if (vr || busy) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { say('この端末では録音できません。キーボードのマイクで話してください。'); return; }
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+    if (micHeld()) return;
+    vrNote('');
+    micAt = Date.now(); audioMode('auto');
+    // すぐ断られた時（許可の画面が出ないまま）は、少し待って1回だけ自動でやり直す
+    var ask = function () { return navigator.mediaDevices.getUserMedia({ audio: true }); }, a0 = Date.now();
+    ask().catch(function (e) {
+      if (Date.now() - a0 > 800) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 400); }).then(function () { audioMode('auto'); return ask(); });
+    }).then(function (st) {
+      if (document.hidden || !cfg.at.getClientRects().length) { st.getTracks().forEach(function (t) { t.stop(); }); micAt = 0; return; } // 待っている間に閉じた
       if (vr) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
       var mt = vrMime(), rec;
-      try { rec = mt ? new MediaRecorder(st, { mimeType: mt }) : new MediaRecorder(st); } catch (e) { st.getTracks().forEach(function (t) { t.stop(); }); say('録音を始められませんでした。'); return; }
+      try { rec = mt ? new MediaRecorder(st, { mimeType: mt }) : new MediaRecorder(st); } catch (e) { st.getTracks().forEach(function (t) { t.stop(); }); micAt = 0; vrNote('録音を始められませんでした。🎤 をもう一度押してください。', cfg); return; }
       var v = { st: st, rec: rec, ch: [], t0: Date.now(), cfg: cfg, drop: false, tm: 0, raf: 0, peak: 0, ac: null, an: null, bars: [] };
       vr = v;
       // 欄のかわりに出す：✕・波・時間・✓
@@ -1159,7 +1181,11 @@
       };
       rec.start();
       v.tm = setInterval(function () { var sec = Math.floor((Date.now() - v.t0) / 1000); box.querySelector('.vt') && (box.querySelector('.vt').textContent = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2)); if (sec >= 60) vrStop(); }, 250);
-    }).catch(function () { say('マイクが使えません。iPhone の設定でマイクを許可してください。'); });
+    }).catch(function (e) {
+      micAt = 0; var n = (e && e.name) || '';
+      if (!cfg.at.getClientRects().length) return;
+      vrNote(n === 'NotAllowedError' ? 'マイクが許可されていません。🎤 を押して「許可」を選んでください。' : 'マイクがうまく動きませんでした。🎤 をもう一度押してください。続く時は、アプリを閉じて開き直してください。', cfg, n);
+    });
   }
   function vrStop() { if (!vr) return; var v = vr; vr = null; try { v.rec.stop(); } catch (e) { vrEnd(v); vrDone(v); } }
   function vrCancel() { if (!vr) return; var v = vr; vr = null; v.drop = true; try { v.rec.stop(); } catch (e) { vrEnd(v); vrDone(v); } }
