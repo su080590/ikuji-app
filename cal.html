@@ -186,16 +186,41 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 #bar .cap,#bar .capg{height:40px;border-radius:20px;font-size:15px}
 #bar .cap{padding:0 16px 0 12px;gap:8px;min-width:0}
 #bar .capg button,#bar .capg a{height:40px;min-width:42px;padding:0 7px;white-space:nowrap}
-#caldots,#dvdots{display:inline-flex;gap:3px;align-items:center}
-#caldots i,#dvdots i{width:8px;height:8px;border-radius:50%;background:var(--c)}
-#calbl,#dvcbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw}
-#calbtn.solo,#dvcal.solo{box-shadow:0 0 0 2px var(--accent)}
-/* 時間表示の下にも、カレンダーを選ぶボタン（2026-12-20a） */
-.dvh{gap:8px}
-.dvh .cap,.dvh .capg{height:42px;border-radius:21px;font-size:15px}
-.dvh .cap{padding:0 14px}
-#dvcal{flex:1;min-width:0;justify-content:center;gap:8px}
-#dvcbl{max-width:30vw}
+#caldots{display:inline-flex;gap:3px;align-items:center}
+#caldots i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+#calbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw}
+#calbtn{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} /* 押す＝全部⇔共有、長押し・上へはじく＝一覧（2026-12-26a） */
+#bar #calbtn.solo{box-shadow:0 0 0 2px var(--accent),0 3px 14px rgba(0,0,0,.18)}
+/* 下のボタン（2026-12-26b）：左＝さがす（日では ‹ 月）・全部／共有、右＝＋・育児 ↻。月でも日でも同じ場所 */
+#bar .nav{display:flex;align-items:center;gap:8px}
+#bar .sp{flex:1}
+/* 浮かせる（2026-12-26c）：帯は高さ0で、ボタンだけがタブのすぐ上に重なる。すき間の指は、後ろの予定に届く */
+#bar{height:0;padding:0;border:0;background:none;gap:0;pointer-events:none}
+#bar .nav{position:absolute;left:12px;right:12px;bottom:10px}
+#bar .cap,#bar .capg{pointer-events:auto;background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:0 0 0 .5px var(--line),0 3px 14px rgba(0,0,0,.18)}
+@media (prefers-color-scheme:dark){#bar .cap,#bar .capg{background:color-mix(in srgb,color-mix(in srgb,#fff 13%,var(--surface)) 88%,transparent)}}
+.wk.focus.last .days{padding-bottom:62px}
+.dvscroll{padding-bottom:62px}
+.dvtop:has(.dvt:empty){display:none}
+#dayv:has(#nall:checked) .dvtop{display:grid}
+/* 先の見通し・時間の下のボタンも、同じように浮かせる */
+#road,#timev{position:relative}
+#road>.tmper,#timev>.tmper,.tmdr{position:absolute;left:12px;right:12px;bottom:10px;z-index:3;border:0;border-radius:25px;background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:0 0 0 .5px var(--line),0 3px 14px rgba(0,0,0,.18)}
+@media (prefers-color-scheme:dark){#road>.tmper,#timev>.tmper,.tmdr{background:color-mix(in srgb,color-mix(in srgb,#fff 13%,var(--surface)) 90%,transparent)}}
+#road>.tmper,#timev>.tmper{padding:3px;gap:2px}
+#road>.tmper button,#timev>.tmper button{height:38px}
+#road .rdfoc button.lbl:not(.on){background:transparent}
+#timev>.tmdr{bottom:62px;border-radius:18px;padding:8px}
+#road #rdlist{padding-bottom:72px}
+#timev #tmbody{padding-bottom:72px}
+#timev:has(.tmdr:not([hidden])) #tmbody{padding-bottom:128px}
+body #calsh{left:8px;right:8px;border:0;border-radius:16px;box-shadow:0 0 0 .5px var(--line),0 8px 28px rgba(0,0,0,.22);padding:14px 14px 12px}
+#bar .cap,#bar .capg{height:44px;border-radius:22px;flex:none}
+#bar .capg button,#bar .capg a{height:44px;min-width:46px;padding:0 9px}
+#bar .rnd{min-width:54px;padding:0 10px;justify-content:center;font-size:15px}
+#bar #calbtn{flex:0 1 auto}
+#dvback,#app.dv #find{display:none}
+#app.dv #dvback{display:inline-flex}
 /* 一覧は、下のボタンのすぐ上に出す（ボタンとタブをかくさない。もう一度ボタンを押すと閉じる） */
 #calsh{left:8px;right:8px;max-width:704px;border-radius:16px;border:0;box-shadow:0 0 0 .5px var(--line),0 8px 28px rgba(0,0,0,.22);padding:14px 14px 12px;max-height:60%}
 #calsh #cals{flex-wrap:wrap;overflow:visible;margin:0;padding:0;gap:8px}
@@ -291,22 +316,32 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 .dpf button{border:0;background:transparent;color:var(--accent);font-size:16px;font-weight:600;height:44px;padding:0 14px}
 
 /* 1日の時間軸 */
-#dayv{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:5;padding-top:env(safe-area-inset-top)}
+/* 日＝月の上に重なるカード（2026-12-26b）。下の --ft は、下のボタンとタブの高さ（openDay で測る） */
+#dayv{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 6px);bottom:var(--ft,51px);background:var(--bg);display:flex;flex-direction:column;z-index:4;border-radius:16px 16px 0 0;overflow:hidden;box-shadow:0 0 0 .5px var(--line),0 10px 36px rgba(0,0,0,.28);animation:dvin .22s cubic-bezier(.2,.8,.2,1);will-change:transform}
+#dayv.back{transition:transform .2s ease}
+@keyframes dvin{from{transform:translateY(46px);opacity:.3}to{transform:none;opacity:1}}
+#dvbk{position:absolute;left:0;right:0;top:0;bottom:var(--ft,51px);z-index:3;background:rgba(0,0,0,.32);animation:dvbkin .2s ease}
+@keyframes dvbkin{from{opacity:0}to{opacity:1}}
+#dvbk[hidden]{display:none}
+#app.rd>#dayv,#app.tm>#dayv,#app.rd>#dvbk,#app.tm>#dvbk{display:none}
+#bar,#tabs{position:relative;z-index:5} /* カードは、下のボタンとタブの下をくぐる */
+#dvhd{flex:none;touch-action:none}
+.dvgr{display:block;width:38px;height:4px;margin:5px auto 0;border-radius:3px;background:var(--muted);opacity:.45}
+@media (prefers-reduced-motion:reduce){#dayv,#dvbk{animation:none}#dayv.back{transition:none}}
 #dayv[hidden]{display:none}
-.dvh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
 
 
 
 
-.dvweek{display:grid;grid-template-columns:repeat(7,1fr);padding:10px 8px 6px}
+.dvweek{display:grid;grid-template-columns:repeat(7,1fr);padding:0 6px 5px}
 .dvweek button{border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
 .dvweek b{width:36px;height:36px;line-height:36px;border-radius:50%;font-size:18px;font-weight:500;color:var(--ink)}
 .dvweek .sun b,.dvweek .hol b{color:var(--sun)} .dvweek .sat b{color:var(--sat)}
 .dvweek .sat.hol b{color:var(--sun)}
 .dvweek .tdy b{box-shadow:inset 0 0 0 1.5px var(--line)}
 .dvweek .sel b{background:var(--ink);color:var(--bg);font-weight:700;box-shadow:none}
-.dvtitle{display:flex;align-items:baseline;gap:16px;padding:8px 12px 6px;border-top:1px solid var(--line);font-size:16px;font-weight:700;flex-wrap:wrap}
-.dvtitle small{font-size:13px;font-weight:400;color:var(--muted)}
+.dvtitle{display:flex;align-items:baseline;gap:10px;padding:2px 14px 3px;font-size:17px;font-weight:700}
+.dvtitle small{margin-left:auto;font-size:12px;font-weight:400;color:var(--muted)}
 .dvtitle em{font-size:13px;font-weight:400;font-style:normal;color:var(--sun)}
 .dval{font-size:11px;color:var(--muted);text-align:right;padding:5px 6px 0 0}
 .dvtop{display:grid;grid-template-columns:38px minmax(0,1fr);border-bottom:1px solid var(--line)}
@@ -440,7 +475,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 /* 小さなお知らせ（読み直した・新しい予定が入った）。月の表示でも時間表示でも、上に少しの間だけ出る */
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);max-width:88%;z-index:30;padding:8px 14px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
 #toast[hidden]{display:none}
-#reload.busy,#dvreload.busy{opacity:.45}
+#reload.busy{opacity:.45}
 /* 仮の予定・候補：Apple のカレンダーの「仮」と同じ感じ（うすい灰色のななめのしま＋左にカレンダーの色の線＋灰色の字。2026-12-06l）。前は、色つきのしま＋点線の枠＋「仮」の印だった（2026-12-03j） */
 .chip.kari,.wb.kari,.blk.kari{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 17%,var(--surface)) 0,color-mix(in srgb,var(--muted) 17%,var(--surface)) 5px,color-mix(in srgb,var(--muted) 7%,var(--surface)) 5px,color-mix(in srgb,var(--muted) 7%,var(--surface)) 10px);color:var(--muted);box-shadow:inset 3px 0 0 var(--c),0 0 0 1px var(--surface);outline:0}
 .chip.kari{box-shadow:inset 2.5px 0 0 var(--c);padding-left:5px}
@@ -453,7 +488,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 #shnear p{font-size:12px;margin:0 0 6px}
 #shnear button{display:block;width:100%;text-align:left;margin:0 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px;line-height:1.35;box-shadow:inset 3px 0 0 var(--c)}
 #shnear button small{display:block;font-size:12px;color:var(--muted)}
-#reload,#dvreload{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#reload{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -465,8 +500,11 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
   <main id="weeks"></main>
   <footer id="bar">
     <div class="nav">
+      <button id="find" class="cap rnd" aria-label="予定をさがす"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button><button id="dvback" class="cap rnd" type="button">‹ 月</button>
       <button id="calbtn" class="cap" aria-haspopup="dialog" aria-label="表示するカレンダーを選ぶ"><span id="caldots" aria-hidden="true"></span><span id="calbl">カレンダー</span></button>
-      <span class="capg"><button id="nplus" type="button" aria-label="予定を足す（声で）"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><a id="home" href="./index.html" aria-label="育児記録にもどる">育児</a><button id="find" aria-label="予定をさがす"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button><button id="reload" aria-label="予定を読み直す"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button></span>
+      <span class="sp"></span>
+      <button id="nplus" class="cap rnd" type="button" aria-label="予定を足す（声で）"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <span class="capg"><a id="home" href="./index.html" aria-label="育児記録にもどる">育児</a><button id="reload" aria-label="予定を読み直す"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button></span>
     </div>
     <button id="today" hidden tabindex="-1" aria-hidden="true">今日</button>
   </footer>
@@ -496,9 +534,13 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     <button id="tbtime" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/></svg>時間</button>
   </nav>
 
+  <div id="dvbk" hidden></div>
   <section id="dayv" hidden aria-label="1日の時間表示">
-    <div class="dvweek" id="dvweek"></div>
-    <div class="dvtitle"><small id="dvwk"></small><span id="dvdate"></span><em id="dvhol"></em></div>
+    <div id="dvhd">
+      <i class="dvgr" aria-hidden="true"></i>
+      <div class="dvtitle"><span id="dvdate"></span><em id="dvhol"></em><small id="dvwk"></small></div>
+      <div class="dvweek" id="dvweek"></div>
+    </div>
     <div id="nbar" hidden>
       <div class="nr"><b id="ntime"></b><label><input type="checkbox" id="nall">終日</label><button id="ncancel" type="button">やめる</button></div>
       <div class="nr" id="nendr" hidden><label for="nend">いつまで</label><input type="date" id="nend" aria-label="終わりの日"><span id="ndays"></span></div>
@@ -506,11 +548,6 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
     </div>
     <div class="dvtop"><span class="dval">終日</span><div class="dvt" id="dvt0"></div></div>
     <div class="dvscroll" id="dvscroll"><div class="dvgrid" id="dvgrid"><div class="dvhrs" id="dvhrs"></div><div class="dvcol" id="dvc0"></div></div></div>
-    <div class="dvh">
-      <button id="dvback" class="cap">‹ 月へ</button>
-      <button id="dvcal" class="cap" aria-haspopup="dialog" aria-label="表示するカレンダーを選ぶ"><span id="dvdots" aria-hidden="true"></span><span id="dvcbl">カレンダー</span></button>
-      <span class="capg"><button id="dvtoday">今日</button><button id="dvreload" aria-label="予定を読み直す"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button></span>
-    </div>
   </section>
 
   <section id="srch" hidden aria-label="予定をさがす">
@@ -557,7 +594,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
   <div id="cfg" hidden>
     <button class="xbtn" id="cfx" aria-label="閉じる">×</button>
     <h2>カレンダーの設定</h2>
-    <p class="cfm">月の表示：上下にスワイプ＝前後の週／左右＝前後の月／日をダブルタップ＝時間表示。<br>時間表示：上の日付を左右にスワイプ＝前後の週／下を左右にスワイプ＝前後の日／長押し＝予定を足す。<br>一番下の「カレンダー」のタブをもう一度押す＝今日。<br>下の「カレンダー」ボタンで出る一覧：押す＝出す・かくす／長押し＝そのカレンダーだけ。<br>「今日」：今日の週へ。もう今日の週なら、今日の時間表示へ。</p>
+    <p class="cfm">月の表示：上下にスワイプ＝前後の週／左右＝前後の月／日をダブルタップ＝時間表示。<br>日のカード：左右＝前後の日（上の日付の所は前後の週）／下に引く＝月へ／長押し＝予定を足す。<br>一番下の「カレンダー」のタブをもう一度押す＝今日。<br>下の左のボタン（全部・共有だけ）：押す＝切りかえ／長押しか、上へはじく＝カレンダーの一覧（出す・かくす、設定）。<br>「今日」：今日の週へ。もう今日の週なら、今日の時間表示へ。</p>
     <div id="tallbox" hidden><p class="cfm" id="tallinfo"></p><button class="act sub" id="tallsw" type="button"></button></div>
     <h3>色とならび（この端末だけ）</h3>
     <div id="cfl"></div>
@@ -612,7 +649,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-25a"; /* 2026-12-25a：Claude の見回りからの提案（節目を足す・直す）を、タブの数・下からの一覧・先の見通しの点線で出し、OK で反映。節目を押すと「終わった」、お祝い（花・花火・くす玉・シャンパン）、終わったことがらを「しまう」。24a：録音の途中でアプリが裏に回ったらマイクを放す。23a：2026-12-23a：月の表示で声で足すとき、言った時刻のまま（9〜18時に押しこめない）。20c：2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
+var VERSION="2026-12-26c"; /* 2026-12-26c：下のボタンを、ねんねミルクのように浮かせた（帯なし。後ろに予定がうつる）。日のカードを大きく（左右いっぱい、下はタブまで、終日の予定がない日はその行を出さない）。先の見通し・時間の下のボタンも浮かせた。2026-12-26b：日の表示を、月の上に重なるカードに（下のボタンと3つのタブはそのまま。左右＝前後の日、下に引く・外を押す・‹ 月 で月へ）。下のボタンは、さがす（日では ‹ 月）／全部・共有／＋／育児 ↻ の並び。26a：下のカレンダーのボタン＝押すと「全部」と「共有だけ」が切りかわる（月・時間表示とも）。長押しか、上へはじくと一覧。25a：Claude の見回りからの提案（節目を足す・直す）を、タブの数・下からの一覧・先の見通しの点線で出し、OK で反映。節目を押すと「終わった」、お祝い（花・花火・くす玉・シャンパン）、終わったことがらを「しまう」。24a：録音の途中でアプリが裏に回ったらマイクを放す。23a：2026-12-23a：月の表示で声で足すとき、言った時刻のまま（9〜18時に押しこめない）。20c：2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -887,7 +924,7 @@ function load(){
 /* ---- 小さなお知らせ ---- */
 var toastT=null;
 function toast(msg,ms){var t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},ms||2600)}
-function busyMark(){$("reload").classList.toggle("busy",loading);$("dvreload").classList.toggle("busy",loading)}
+function busyMark(){$("reload").classList.toggle("busy",loading)}
 /* ---- ↻：読み直すだけ（iPhone からの取り込みは、背面タップや決まった時刻のショートカットにまかせる。2026-12-02i） ---- */
 function reloadNow(){
   if(DEMO){load();toast("読み直しました");return}
@@ -1052,10 +1089,10 @@ function fillRow(row,mode,cap,map,room){
 }
 
 /* ---- 高さの配分: 選んだ週=中身ぶん、過ぎた週=点だけ、残りを先の週で分ける ---- */
-var COMPACT=44,MEDIUM_MIN=64,HEAD=26,LINE=18;
+var COMPACT=44,MEDIUM_MIN=64,HEAD=26,LINE=18,FLOAT=62; /* FLOAT：浮いているボタンのぶん。一番下の週を高くして、ボタンの後ろまで予定を出す */
 function layout(instant){
-  var H=$weeks.clientHeight,n=state.rows.length,map=byDay();
-  if(!n||!H)return;
+  var H=$weeks.clientHeight-FLOAT,n=state.rows.length,map=byDay();
+  if(!n||H<=0)return;
   var f=state.rows[state.focus];
   var modes=state.weeks.map(function(w,i){
     if(i===state.focus)return "focus";
@@ -1063,21 +1100,22 @@ function layout(instant){
   });
   var c=modes.filter(function(m){return m==="compact"}).length;
   var m=modes.filter(function(x){return x==="medium"}).length;
-  state.rows.forEach(function(r,i){r.classList.toggle("focus",i===state.focus);r.classList.toggle("past",modes[i]==="compact")});
+  state.rows.forEach(function(r,i){r.classList.toggle("focus",i===state.focus);r.classList.toggle("past",modes[i]==="compact");r.classList.toggle("last",i===n-1)});
   var room=H-c*COMPACT-m*MEDIUM_MIN;
   fillRow(f,"focus",0,map,room);
   var prev=f.style.height;
   f.style.transition="none";f.style.height="auto";
-  var need=f.offsetHeight+2;
+  var need=f.offsetHeight+2-(state.focus===n-1?FLOAT:0);
   f.style.height=prev;void f.offsetHeight;f.style.transition="";
   var fH=Math.max(Math.min(need,room),Math.min(need,120));
   var mH=m?Math.max((H-fH-c*COMPACT)/m,COMPACT):0;
   if(!m)fH=Math.max(fH,H-c*COMPACT);
   state.rows.forEach(function(r,i){
     if(instant)r.style.transition="none";
-    if(modes[i]==="focus"){r.style.height=fH+"px"}
-    else if(modes[i]==="compact"){r.style.height=COMPACT+"px";fillRow(r,"compact",0,map)}
-    else{r.style.height=mH+"px";fillRow(r,"medium",Math.floor((mH-HEAD)/LINE),map)}
+    var x=i===n-1?FLOAT:0;
+    if(modes[i]==="focus"){r.style.height=fH+x+"px"}
+    else if(modes[i]==="compact"){r.style.height=COMPACT+x+"px";fillRow(r,"compact",0,map)}
+    else{r.style.height=mH+x+"px";fillRow(r,"medium",Math.floor((mH+x-HEAD)/LINE),map)}
     if(instant){void r.offsetHeight;r.style.transition=""}
   });
   if(nsel&&nsel.m)mMark();
@@ -1138,12 +1176,11 @@ function renderCals(){
   $cals.appendChild(cb);
   /* 下のボタン：出しているカレンダーの色の点（6つまで）と、しぼりこみ中ならその名前（2026-12-07q） */
   var dots=$("caldots"),shown=cals.filter(function(c){return shownCal(c.id)});dots.textContent="";
-  shown.slice(0,6).forEach(function(c){var d=el("i");d.style.setProperty("--c",c.color);dots.appendChild(d)});
+  shown.slice(0,3).forEach(function(c){var d=el("i");d.style.setProperty("--c",c.color);dots.appendChild(d)});
   var one=solo&&solo!=="shared"?cals.filter(function(c){return c.id===solo})[0]:null;
-  $("calbl").textContent=solo==="shared"?"共有だけ":one?one.label+"だけ":"カレンダー";
+  $("calbl").textContent=solo==="shared"?"共有":one?one.label+"だけ":"全部";
+  $("calbtn").setAttribute("aria-label",$("calbl").textContent+"を表示中。押すと"+(solo?"全部":"共有だけ")+"。長押しでカレンダーの一覧");
   $("calbtn").classList.toggle("solo",!!solo);
-  var dd=$("dvdots");dd.textContent="";Array.prototype.slice.call(dots.childNodes,0,3).forEach(function(i){dd.appendChild(i.cloneNode(true))}); /* 時間表示の下はせまいので、点は3つまで */
-  $("dvcbl").textContent=$("calbl").textContent;$("dvcal").classList.toggle("solo",!!solo);
 }
 var SWATCH=[["#ff3b30","赤"],["#ff9500","オレンジ"],["#e0a800","黄"],["#34c759","緑"],["#32ade6","水色"],["#007aff","青"],["#af52de","紫"],["#a2845e","茶"]];
 function renderCfg(){
@@ -1369,7 +1406,7 @@ function renderDay(){
     wk.appendChild(b);
   })(addDays(sun,w),w)}
   $("dvwk").textContent="第"+isoWeek(addDays(sun,1))+"週";
-  $("dvdate").textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日・"+WDJ.charAt(d.getDay())+"曜日";
+  $("dvdate").textContent=(d.getFullYear()!==now.getFullYear()?d.getFullYear()+"年":"")+(d.getMonth()+1)+"月"+d.getDate()+"日（"+WDJ.charAt(d.getDay())+"）";
   $("dvhol").textContent=holName(k);
   p.top.forEach(function(e){t.appendChild(chip(e,true))});
   col.textContent="";col.style.height=total+"px";col.style.setProperty("--hh",HH+"px");
@@ -1400,14 +1437,14 @@ function renderDay(){
 }
 function openDay(k){
   if(nsel&&nsel.m)clearNew();
-  state.dayKey=k;closeSheet();$dayv.hidden=false;
+  state.dayKey=k;closeSheet();dvFit();$dayv.style.transform="";$dayv.classList.remove("back");$dayv.hidden=$("dvbk").hidden=false;$("app").classList.add("dv");
   var r=renderDay(),n=new Date();
   var target=(k===todayKey?n.getHours()-1:(r.first<24?r.first:8))-r.h0;
   $("dvscroll").scrollTop=Math.max(0,target*HH-8);
 }
 function closeDay(){
-  clearNew();state.dayKey=null;$dayv.hidden=true;closeSheet();
-  if(sBack){var t=sBack.top;sBack=null;$("dvback").textContent="‹ 月へ";$("srch").hidden=false;renderSearch();$("sres").scrollTop=t}
+  clearNew();state.dayKey=null;$dayv.hidden=$("dvbk").hidden=true;$("app").classList.remove("dv");closeSheet();
+  if(sBack){var t=sBack.top;sBack=null;$("dvback").textContent="‹ 月";$("srch").hidden=false;renderSearch();$("sres").scrollTop=t}
 }
 function goDay(k,dir){
   var top=$("dvscroll").scrollTop,d=ymd(k);
@@ -1422,8 +1459,46 @@ function goDay(k,dir){
   if(dir){var g=$("dvgrid");g.classList.remove("inL","inR");void g.offsetWidth;g.classList.add(dir>0?"inL":"inR")}
 }
 function shiftDay(n){goDay(key(addDays(ymd(state.dayKey),n)),n)}
-$("dvback").addEventListener("click",closeDay);
-$("dvtoday").addEventListener("click",function(){if(state.dayKey!==todayKey)goDay(todayKey,0);var n=new Date();$("dvscroll").scrollTop=Math.max(0,(n.getHours()-1)*HH-8)});
+/* 下のボタンとタブの高さを測って、カードの下のはしを合わせる */
+function dvFit(){var a=$("app").getBoundingClientRect(),b=$("tabs").getBoundingClientRect();if(b.height)$("app").style.setProperty("--ft",Math.round(a.bottom-b.top)+"px")}
+var dvOut=0;
+function dayOut(){ /* カードを下へすべらせてから閉じる */
+  if($dayv.hidden||dvOut)return;
+  if(sBack||matchMedia("(prefers-reduced-motion: reduce)").matches){closeDay();return}
+  $dayv.classList.add("back");void $dayv.offsetWidth;$dayv.style.transform="translateY("+($dayv.offsetHeight+20)+"px)";
+  dvOut=setTimeout(function(){dvOut=0;if(state.dayKey)closeDay();$dayv.classList.remove("back");$dayv.style.transform=""},190);
+}
+/* 下に引く＝月へ。上の日付の所はいつでも、時間の所は一番上（0時）まで来ている時だけ */
+(function(){
+  var d=null;
+  $dayv.addEventListener("touchstart",function(ev){
+    d=null;if(ev.touches.length!==1||ev.target.closest("#nbar,#nblk")||nsel)return;
+    var t=ev.touches[0];d={x:t.clientX,y:t.clientY,t:Date.now(),hd:!!ev.target.closest("#dvhd"),on:false,dy:0};
+  },{passive:true});
+  $dayv.addEventListener("touchmove",function(ev){
+    if(!d)return;var t=ev.touches[0],dx=t.clientX-d.x,dy=t.clientY-d.y;
+    if(!d.on){
+      if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
+      if(!nbusy&&Math.abs(dx)>Math.abs(dy)){d.on=d.h=true}
+      else if(nbusy||dy<=0||Math.abs(dx)>dy||(!d.hd&&(!ev.target.closest("#dvscroll")||$("dvscroll").scrollTop>0))){d=null;return}
+      else{d.on=true;d.y=t.clientY;d.t=Date.now();sw=null;dy=0}
+    }
+    if(ev.cancelable)ev.preventDefault();
+    if(d.h){if(!d.hd)$("dvc0").style.transform="translateX("+dx*.4+"px)";return} /* 左右：ブラウザの「もどる」にしない。中身が少しついてくる */
+    d.dy=Math.max(0,dy);$dayv.style.transform="translateY("+d.dy+"px)";$("dvbk").style.opacity=String(Math.max(.15,1-d.dy/420));
+  },{passive:false});
+  function end(ev){
+    if(!d)return;var q=d;d=null;if(!q.on)return;
+    if(q.h){$("dvc0").style.transform="";return}
+    $("dvbk").style.opacity="";
+    if(ev.type==="touchend"&&(q.dy>90||(q.dy>36&&q.dy/Math.max(1,Date.now()-q.t)>.5))){dayOut();return}
+    $dayv.classList.add("back");$dayv.style.transform="";setTimeout(function(){$dayv.classList.remove("back")},220);
+  }
+  $dayv.addEventListener("touchend",end);$dayv.addEventListener("touchcancel",end);
+})();
+$("dvback").addEventListener("click",dayOut);$("dvbk").addEventListener("click",dayOut);
+window.addEventListener("resize",function(){if(!$dayv.hidden)setTimeout(dvFit,150)});
+function dayToday(){if(state.dayKey!==todayKey)goDay(todayKey,0);var n=new Date();$("dvscroll").scrollTop=Math.max(0,(n.getHours()-1)*HH-8)}
 /* 左右のスワイプ：上の日付のならび（と日付の見出し）＝前後の週、その下＝前後の日（iPhone のカレンダーと同じ。2026-12-03k）。
    右上の ‹ › はやめた。キーボードの ← → でも前後の日 */
 document.addEventListener("keydown",function(ev){
@@ -1441,7 +1516,7 @@ $dayv.addEventListener("touchend",function(ev){
   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)shiftDay(dx<0?step:-step);
 },{passive:true});
 $dayv.addEventListener("click",function(ev){
-  if(ev.target.closest("#nbar,#nblk,.dvh,#dvweek,.dvtitle"))return;
+  if(ev.target.closest("#nbar,#nblk,#dvhd"))return;
   var c=ev.target.closest(".blk,.chip"),main=c&&c._ev||null,near=nearEv(ev,$dayv,main);
   if(main){openSheet(main,near);return}
   if(near.length&&!nsel)openSheet(near[0],near.slice(1)); /* 空いている所でも、すぐ近くに予定があれば開く（小さい予定を押しやすく） */
@@ -1584,7 +1659,7 @@ function mGo(k){
 }
 function mNew(k,s,all){
   closeSheet();$("nttl").value="";$("nall").checked=!!all;$("nend").value="";
-  nsel={k:k,s:s,e:s+60,m:true};mClamp();drawNew();
+  nsel={k:k,s:s,e:s+60,m:true};mClamp();drawNew();layout(true); /* 前に終日で足したあと、下にすき間が出るのを直した（2026-12-26c） */
   try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}
 }
 $weeks.addEventListener("touchstart",function(ev){
@@ -1663,8 +1738,10 @@ function parseJa(t,today){
 $("nplus").addEventListener("click",function(){
   if(smic)return;
   var n=new Date(),s=Math.min(23,n.getHours()+1)*60;
-  if(!state.dayKey){mGo(todayKey)}
-  mNew(todayKey,s,false);
+  var k0=state.dayKey||todayKey; /* 日を見ている時は、その日に足す（2026-12-26b） */
+  if(state.dayKey){sBack=null;$("dvback").textContent="‹ 月";closeDay()}
+  mGo(k0);
+  mNew(k0,s,false);
   if(!smicOK()){$("nttl").focus();return}
   micGo($("nttl"),$("nmic"),"入れる",function(t){
     var r=parseJa(t,new Date());
@@ -1770,7 +1847,7 @@ $("today").addEventListener("click",function(){
   state.y=now.getFullYear();state.m=now.getMonth();closeSheet();buildMonth(false);
 });
 /* ↻：押す＝読み直すだけ。長押し（0.65秒）＝ショートカットのアプリを開いて、手で取り込む（かくしボタン。背面タップなどが使えないとき用） */
-["reload","dvreload"].forEach(function(id){
+["reload"].forEach(function(id){
   var b=$(id),t=null,held=false;
   b.addEventListener("pointerdown",function(){
     held=false;clearTimeout(t);
@@ -1839,7 +1916,7 @@ function row(e,words,opt){
 var sBack=null;
 function openFound(e){
   addRecent($("sq").value);
-  sBack={top:$("sres").scrollTop};$("dvback").textContent="‹ 検索へ";
+  sBack={top:$("sres").scrollTop};$("dvback").textContent="‹ 検索";
   var d=ymd(e.day);$("srch").hidden=true;
   state.y=d.getFullYear();state.m=d.getMonth();buildMonth(false);
   openDay(e.day);openSheet(e);
@@ -2169,10 +2246,25 @@ function showTab(t){ /* t：""＝カレンダー、"rd"＝先の見通し、"tm"
     drawTime();loadTime(false);
   }
 }
-$("tbcal").addEventListener("click",function(){var a=$("app");if(a.classList.contains("rd")||a.classList.contains("tm"))showTab("");else if(props.length&&$("prsh").hidden&&$dayv.hidden)openProp();else{closeSheet();$("calsh").hidden=true;$("today").click()}}); /* カレンダーを見ている時にもう一度押す＝今日（2026-12-07q） */
-function calshToggle(foot){var h=$("calsh");if(h.hidden){closeSheet();$("cfg").hidden=true;renderCals();h.style.bottom=Math.round(window.innerHeight-foot.getBoundingClientRect().top+6)+"px";h.hidden=false}else h.hidden=true}
-$("calbtn").addEventListener("click",function(){calshToggle($("bar"))});
-$("dvcal").addEventListener("click",function(){calshToggle(document.querySelector("#dayv .dvh"))});
+$("tbcal").addEventListener("click",function(){var a=$("app");if(a.classList.contains("rd")||a.classList.contains("tm"))showTab("");else if(props.length&&$("prsh").hidden&&$dayv.hidden)openProp();else if(!$dayv.hidden){closeSheet();$("calsh").hidden=true;dayToday()}else{closeSheet();$("calsh").hidden=true;$("today").click()}}); /* カレンダーを見ている時にもう一度押す＝今日（2026-12-07q） */
+function calshToggle(foot){var h=$("calsh");if(h.hidden){closeSheet();$("cfg").hidden=true;renderCals();h.style.bottom=Math.round(window.innerHeight-foot.getBoundingClientRect().top+8)+"px";h.hidden=false}else h.hidden=true}
+/* 下のカレンダーのボタン（2026-12-26a）：押す＝「全部」⇔「共有だけ」。長押し（0.45秒）・上へはじく・右クリック＝一覧。一覧が出ている時に押す＝閉じるだけ */
+[["calbtn",function(){return $("calbtn")}]].forEach(function(q){
+  var b=$(q[0]),p=null,skip=false,list=function(){if(p)clearTimeout(p.t);p=null;skip=true;calshToggle(q[1]())},stop=function(){if(p)clearTimeout(p.t);p=null};
+  b.addEventListener("pointerdown",function(ev){if(ev.button)return;stop();skip=false;try{b.setPointerCapture(ev.pointerId)}catch(e){}p={x:ev.clientX,y:ev.clientY,t:setTimeout(list,450)}});
+  b.addEventListener("pointermove",function(ev){
+    if(!p)return;var dx=ev.clientX-p.x,dy=ev.clientY-p.y;
+    if(dy<-22&&-dy>Math.abs(dx)){list();return}
+    if(Math.abs(dx)>14||dy>14)stop();
+  });
+  ["pointerup","pointercancel"].forEach(function(n){b.addEventListener(n,function(){stop();setTimeout(function(){skip=false},80)})});
+  b.addEventListener("contextmenu",function(ev){ev.preventDefault();if(ev.pointerType==="mouse")list()});
+  b.addEventListener("click",function(){
+    if(skip){skip=false;return} /* 長押し・はじいたすぐあとの押しは数えない */
+    if(!$("calsh").hidden){$("calsh").hidden=true;return}
+    solo=solo?null:"shared";closeSheet();renderCals();redraw();
+  });
+});
 $("calshx").addEventListener("click",function(){$("calsh").hidden=true});
 /* タブの所を左右にスワイプ＝となりの画面へ（はしでは止まる。2026-12-07s） */
 var tbsw=null,tbswAt=0;
