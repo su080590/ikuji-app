@@ -612,7 +612,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-26b';
+  var VERSION = '2026-12-26c';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -929,7 +929,8 @@
       if (j.msg) { var m = document.createElement('small'); m.textContent = j.msg; x.appendChild(m); }
       r.appendChild(x);
       if (j.st === 'ask') qBtn(r, '答える', function () { talkResume(j); });
-      else if (j.st === 'fail') { if (!j.noRetry) qBtn(r, 'もう一度', function () { j.st = 'q'; j.msg = ''; j.tries = 0; j.ts = Date.now(); qKick(); }); qBtn(r, j.noRetry ? '閉じる' : 'やめる', function () { qDrop(j); }); }
+      else if (j.st === 'fail') { if (!j.noRetry) qBtn(r, 'もう一度', function () { j.st = 'q'; j.msg = ''; j.tries = 0; if (j.type !== 'talk' || Date.now() - j.ts > 72000000) j.ts = Date.now(); qKick(); }); qBtn(r, j.noRetry ? '閉じる' : 'やめる', function () { qDrop(j); }); }
+      else if (j.type === 'talk' && j.sent) { if (j.st === 'wait' && j.tries > 2) qBtn(r, 'やめる', function () { qDrop(j); }); }
       else if (!j.cancel && (j.st === 'q' || j.st === 'wait' || (j.type === 'rec' && (j.st === 'go' || j.st === 'ok')))) qBtn(r, '取り消す', function () { qUndo(j); });
       box.appendChild(r);
     });
@@ -959,11 +960,11 @@
   function qNext() {
     var j = Q.filter(function (x) { return x.st === 'q' || x.st === 'wait' || x.st === 'dq'; })[0];
     if (!j) { qRun = false; qIdle(); return; }
-    // 声の文は、時刻を言わないと「送った時」の時刻になるので、長く待った分は勝手に送らない
-    if (j.type === 'talk' && Date.now() - j.ts > 180000) { j.st = 'fail'; j.msg = '時間がたったので、送っていません。'; qDraw(); qNext(); return; }
-    qRun = true; j.tries++; j.sent = true;
+    // 声の文も、言った時の時刻（said）と印（rid）を付けて送る。何度届いても1回しか入らないので、だめなら自動で送り直す（12-26c。サーバー版68から）。20時間より前の分は、勝手に送らない
+    if (j.type === 'talk' && Date.now() - j.ts > 72000000) { j.st = 'fail'; j.msg = '時間がたったので、送っていません。'; qDraw(); qNext(); return; }
+    qRun = true; j.tries++; j.sent = true; if (j.type === 'talk') j.rs = true;
     var del = j.st === 'dq'; j.st = del ? 'dgo' : 'go'; qDraw();
-    (del ? qDel(j) : post(j.type === 'talk' ? qTalkReq(j) : { token: token, api: 'apiRecord', items: j.items, who: j.who, at: j.at, rid: j.id }, QCUT)).then(function (res) {
+    (del ? qDel(j) : post(j.type === 'talk' ? qTalkReq(j) : { token: token, api: 'apiRecord', items: j.items, who: j.who, at: j.at, rid: j.id }, j.type === 'talk' && !j.fast ? 12000 : QCUT)).then(function (res) {
       if (del) return;
       if (j.type === 'talk') { qTalkDone(j, res); return; }
       if (!res.ok) {
@@ -985,9 +986,12 @@
         (p || Promise.resolve()).then(function () { afterChange(); if (curTab === 'tl') loadDay(); });
       }
       qNext();
-    }, function () {
+    }, function (e) {
       qRun = false;
-      if (j.type === 'talk') { j.st = 'fail'; j.msg = '送れたか分かりません。上の「最後」を見て、入っていなければもう一度。'; qDraw(); refresh(); qNext(); return; }
+      if (j.type === 'talk') { // 12秒で返事がなければ、すぐに「待たない読み方」で送り直す
+        if (e && e.name === 'AbortError' && !j.fast) { j.fast = true; j.st = 'q'; qNext(); return; }
+        if (j.tries >= 10) { j.st = 'fail'; j.msg = '送れませんでした。'; qDraw(); refresh(); qNext(); return; }
+      }
       j.st = del ? 'dq' : 'wait'; qDraw();
       if (del && j.tries >= 4) { j.st = 'fail'; j.noRetry = true; j.msg = '取り消せませんでした。上の「最後」の一覧から消してください。'; qDraw(); qNext(); return; }
       qWait = setTimeout(function () { qWait = null; if (!qRun) qNext(); }, Math.min(30000, 3000 * j.tries));
@@ -1030,7 +1034,7 @@
     qAdd({ type: 'rec', items: items, at: at, ic: l[0], t: l[1], hm: (at.slice(0, 10) === ymd(d) ? '' : Number(at.slice(5, 7)) + '/' + Number(at.slice(8, 10)) + ' ') + Number(at.slice(11, 13)) + ':' + at.slice(14, 16) });
   }
   // しゃべって入れる：文を見て「送る」を押したら画面を閉じて、裏で送る。返事は一覧に出す
-  function qTalkReq(j) { var q = { token: token, who: j.who, text: j.text, prev: j.prev, loop: true, n: j.n, typed: true }; if (j.day) q.day = j.day; return q; } // typed：欄から送った文。Siri のように切れないので、離乳食の続きを聞かない（12-21a）
+  function qTalkReq(j) { var q = { token: token, who: j.who, text: j.text, prev: j.prev, loop: true, n: j.n, typed: true, rid: j.id, said: j.ts }; if (j.fast) q.fast = true; if (j.day) q.day = j.day; return q; } // typed：欄から送った文。Siri のように切れないので、離乳食の続きを聞かない（12-21a）
   function qTalkDone(j, res) {
     var a = String(res.reply || res.message || '返事がありませんでした。');
     j.reply = a; j.msg = a;
@@ -1974,9 +1978,9 @@
       if (sumOld.fc) drawForecast(sumOld.fc, true);
     }
   } catch (e) {}
-  // 前に送れなかった記録を続きから（12-26a）。声の文は、送っている途中で閉じた分は入ったか分からないので、聞く
+  // 前に送れなかった記録を続きから（12-26a）。声の文も、印（rid）があるので送り直す（12-26c）
   try { Q = (JSON.parse(store('ikuji_q') || '[]') || []).map(function (j) {
-    if (j.type === 'talk' && (j.st === 'go' || j.st === 'fail')) { j.st = 'fail'; j.msg = '送れたか分かりません。上の「最後」を見て、入っていなければもう一度。'; }
+    if (j.type === 'talk' && j.st === 'go' && !j.rs) { j.st = 'fail'; j.msg = '送れたか分かりません。上の「最後」を見て、入っていなければもう一度。'; }
     else if (j.st === 'dgo') j.st = 'dq'; else if (j.st === 'go') { j.st = 'wait'; }
     return j; }); } catch (e) { Q = []; }
   if (Q.length && token) qKick();
