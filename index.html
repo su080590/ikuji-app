@@ -477,6 +477,7 @@
       <div class="fgrp">あと1回でクリア</div><div id="fd-one"></div>
       <div class="fgrp" id="fd-guideL">1回の量の目安</div><div class="gd" id="fd-guide"></div><div class="hint" id="fd-note"></div>
       <div class="fgrp">最近の献立</div><div id="m-meals"></div>
+      <details class="fall" id="m-allBox" hidden><summary id="m-allL">すべての献立</summary><div id="m-all"></div></details>
       <details class="fall"><summary id="fd-allL">全部の食材</summary><div id="fd-all"></div><div class="hint">★は保育園が家で試してほしい食材。2回食べたらクリア（緑）。枠だけは1回</div></details>
       <details class="fall" id="fd-eatBox" hidden><summary id="fd-eatL">食べたことのある食材</summary>
         <div class="fgrp">1回だけ（もう1回ためすと安心）</div><div id="fd-eat1"></div>
@@ -631,7 +632,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-26e';
+  var VERSION = '2026-12-26f';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -1619,13 +1620,17 @@
       var e = document.createElement('div');
       if (!m.dishes) { e.className = 'meal'; e.style.fontSize = '12px'; e.textContent = m.at + '　' + m.detail; ml.appendChild(e); return; } // 版68までのサーバー
       e.className = 'mlT'; var b = document.createElement('b'); b.textContent = m.at; e.appendChild(b); e.appendChild(document.createTextNode(m.plain.join('・'))); ml.appendChild(e);
-      m.dishes.forEach(function (x) {
+      m.dishes.forEach(function (x) { ml.appendChild(dishBtn(x, m.t, m.at)); });
+    });
+    // すべての献立（12-26f）：食べた日が新しい順。ここから直すと、前の日の分も変わる（「この日だけ」の日はそのまま）
+    var am = f.menus || [], al = $('m-all'); al.innerHTML = ''; show('m-allBox', am.length > 0); setT('m-allL', 'すべての献立（' + am.length + '）');
+    am.forEach(function (x) { al.appendChild(dishBtn(x, 0, x.at)); });
+    function dishBtn(x, t, at) {
         var d = document.createElement('button'), g = x.day ? 'この日だけ' : x.st === 'Claude案' ? 'Claude案' : x.st === '未' ? '材料はまだ' : ''; d.type = 'button'; d.className = 'dish';
         d.appendChild(document.createTextNode(x.n)); if (g) { var i = document.createElement('i'); i.textContent = g; if (x.day) i.className = 'day'; d.appendChild(i); }
         var sm = document.createElement('small'); sm.textContent = x.foods.join('・') || '—'; d.appendChild(sm);
-        d.addEventListener('click', function () { ingOpen(x.n, x.foods, m.t, m.at); }); ml.appendChild(d);
-      });
-    });
+        d.addEventListener('click', function () { ingOpen(x.n, x.foods, t, at); }); return d;
+    }
     setT('fd-allL', '全部の食材（クリア ' + f.cleared + '/' + f.total + '・★ ' + f.starDone + '/' + f.starTotal + '）');
     chips($('fd-all'), f.all || f.remaining);
     // 食べたことのある食材を1つずつ（11-15b）。古い Apps Script（eaten がない）のときは出さない
