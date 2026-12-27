@@ -232,6 +232,13 @@ body #calsh{left:8px;right:8px;border:0;border-radius:16px;box-shadow:0 0 0 .5px
 .bdg{position:absolute;top:3px;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--sun);color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:18px;text-align:center}
 .bdg.dot{min-width:9px;width:9px;height:9px;padding:0;top:6px}
 .bdg[hidden]{display:none}
+/* 月のカレンダーの上の帯（27b） */
+#prbar{display:flex;align-items:center;margin:0 10px 4px;border-radius:14px;background:#fff4e5;box-shadow:inset 0 0 0 1.5px #f0c078;color:#3b2a10;flex:none}
+#prbar[hidden],#app.rd>#prbar,#app.tm>#prbar{display:none}
+#prgo{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 6px 0 14px;border:0;background:transparent;color:inherit;font-size:14px;font-weight:700;text-align:left}
+#prgo span{color:#a34a05}
+#prlat{flex:none;width:44px;height:44px;border:0;background:transparent;color:#7a5a24;font-size:20px}
+@media (prefers-color-scheme:dark){#prbar{background:#3a2c17;box-shadow:inset 0 0 0 1.5px #7a5a24;color:#f6e6cc}#prgo span{color:#f5b566}#prlat{color:#d9bd8a}}
 #prsh{position:fixed;left:8px;right:8px;max-width:704px;margin:0 auto;z-index:10;border-radius:16px;background:var(--surface);box-shadow:0 0 0 .5px var(--line),0 8px 28px rgba(0,0,0,.22);padding:14px;max-height:70%;overflow-y:auto;overscroll-behavior:contain}
 #prsh[hidden]{display:none}
 #prsh h2{font-size:16px;margin:0 40px 2px 0;line-height:1.4}
@@ -496,6 +503,7 @@ body #calsh{left:8px;right:8px;border:0;border-radius:16px;box-shadow:0 0 0 .5px
   <header>
     <div class="top"><h1 id="ttl"></h1><span id="status"></span></div>
   </header>
+  <div id="prbar" hidden><button id="prgo" type="button"><b id="prbt"></b><span aria-hidden="true">見る ›</span></button><button id="prlat" type="button" aria-label="今日はしまう">×</button></div>
   <div class="wdrow"><span class="railhd">週</span><div class="wds"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div></div>
   <main id="weeks"></main>
   <footer id="bar">
@@ -529,7 +537,7 @@ body #calsh{left:8px;right:8px;border:0;border-radius:16px;box-shadow:0 0 0 .5px
     <div class="tmper" id="tmper"><button data-p="d">日</button><button data-p="w">週</button><button data-p="m">月</button><button data-p="y">年</button><button data-p="a">全期間</button></div>
   </section>
   <nav id="tabs" role="tablist" aria-label="画面の切りかえ">
-    <button id="tbcal" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー<em class="bdg" id="prn" hidden></em></button>
+    <button id="tbcal" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー</button>
     <button id="tbroad" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v18"/><circle cx="7" cy="7" r="2.4" fill="var(--bg)"/><circle cx="7" cy="16" r="2.4" fill="var(--bg)"/><path d="M12.5 7H20M12.5 16H18"/></svg>先の見通し<em class="bdg dot" id="prdot" aria-hidden="true" hidden></em></button>
     <button id="tbtime" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/></svg>時間</button>
   </nav>
@@ -649,7 +657,7 @@ body #calsh{left:8px;right:8px;border:0;border-radius:16px;box-shadow:0 0 0 .5px
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-27a"; /* 2026-12-27a：日のカードで、時間の所を下へすばやくはじくと、0時まで行かなくても月へ。2026-12-26c：下のボタンを、ねんねミルクのように浮かせた（帯なし。後ろに予定がうつる）。日のカードを大きく（左右いっぱい、下はタブまで、終日の予定がない日はその行を出さない）。先の見通し・時間の下のボタンも浮かせた。2026-12-26b：日の表示を、月の上に重なるカードに（下のボタンと3つのタブはそのまま。左右＝前後の日、下に引く・外を押す・‹ 月 で月へ）。下のボタンは、さがす（日では ‹ 月）／全部・共有／＋／育児 ↻ の並び。26a：下のカレンダーのボタン＝押すと「全部」と「共有だけ」が切りかわる（月・時間表示とも）。長押しか、上へはじくと一覧。25a：Claude の見回りからの提案（節目を足す・直す）を、タブの数・下からの一覧・先の見通しの点線で出し、OK で反映。節目を押すと「終わった」、お祝い（花・花火・くす玉・シャンパン）、終わったことがらを「しまう」。24a：録音の途中でアプリが裏に回ったらマイクを放す。23a：2026-12-23a：月の表示で声で足すとき、言った時刻のまま（9〜18時に押しこめない）。20c：2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
+var VERSION="2026-12-27b"; /* 2026-12-27b：節目の提案は、月のカレンダーの上の1行の帯で（見る／✕＝今日はしまう。新しい提案が来たらまた出る）。カレンダーのタブは、提案があっても今日へ。2026-12-27a：日のカードで、時間の所を下へすばやくはじくと、0時まで行かなくても月へ。2026-12-26c：下のボタンを、ねんねミルクのように浮かせた（帯なし。後ろに予定がうつる）。日のカードを大きく（左右いっぱい、下はタブまで、終日の予定がない日はその行を出さない）。先の見通し・時間の下のボタンも浮かせた。2026-12-26b：日の表示を、月の上に重なるカードに（下のボタンと3つのタブはそのまま。左右＝前後の日、下に引く・外を押す・‹ 月 で月へ）。下のボタンは、さがす（日では ‹ 月）／全部・共有／＋／育児 ↻ の並び。26a：下のカレンダーのボタン＝押すと「全部」と「共有だけ」が切りかわる（月・時間表示とも）。長押しか、上へはじくと一覧。25a：Claude の見回りからの提案（節目を足す・直す）を、タブの数・下からの一覧・先の見通しの点線で出し、OK で反映。節目を押すと「終わった」、お祝い（花・花火・くす玉・シャンパン）、終わったことがらを「しまう」。24a：録音の途中でアプリが裏に回ったらマイクを放す。23a：2026-12-23a：月の表示で声で足すとき、言った時刻のまま（9〜18時に押しこめない）。20c：2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1283,7 +1291,7 @@ $("runsc").addEventListener("click",function(){$("cfg").hidden=true});
 document.addEventListener("visibilitychange",function(){
   if(document.hidden){clearTimeout(pollT);return}
   var n=new Date();
-  if(key(n)!==todayKey){now=n;todayKey=key(n);buildMonth(true)}
+  if(key(n)!==todayKey){now=n;todayKey=key(n);buildMonth(true);propBar()}
   if(Date.now()-propAt>60000)loadProp();
   if(Date.now()-loadedAt>600000){load();busyMark()} /* 10分より前に読んだきりなら、印を見ずに読み直す */
   startFast();
@@ -2256,7 +2264,7 @@ function showTab(t){ /* t：""＝カレンダー、"rd"＝先の見通し、"tm"
     drawTime();loadTime(false);
   }
 }
-$("tbcal").addEventListener("click",function(){var a=$("app");if(a.classList.contains("rd")||a.classList.contains("tm"))showTab("");else if(props.length&&$("prsh").hidden&&$dayv.hidden)openProp();else if(!$dayv.hidden){closeSheet();$("calsh").hidden=true;dayToday()}else{closeSheet();$("calsh").hidden=true;$("today").click()}}); /* カレンダーを見ている時にもう一度押す＝今日（2026-12-07q） */
+$("tbcal").addEventListener("click",function(){var a=$("app");if(a.classList.contains("rd")||a.classList.contains("tm"))showTab("");else if(!$dayv.hidden){closeSheet();$("calsh").hidden=true;dayToday()}else{closeSheet();$("calsh").hidden=true;$("today").click()}}); /* カレンダーを見ている時にもう一度押す＝今日（2026-12-07q） */
 function calshToggle(foot){var h=$("calsh");if(h.hidden){closeSheet();$("cfg").hidden=true;renderCals();h.style.bottom=Math.round(window.innerHeight-foot.getBoundingClientRect().top+8)+"px";h.hidden=false}else h.hidden=true}
 /* 下のカレンダーのボタン（2026-12-26a）：押す＝「全部」⇔「共有だけ」。長押し（0.45秒）・上へはじく・右クリック＝一覧。一覧が出ている時に押す＝閉じるだけ */
 [["calbtn",function(){return $("calbtn")}]].forEach(function(q){
@@ -2294,10 +2302,17 @@ function propDay(d,l){return l||(d.length>7?+d.slice(5,7)+"/"+ +d.slice(8,10):+d
 function propGroups(){var o=[],at={};props.forEach(function(x){if(at[x.group]==null){at[x.group]=o.length;o.push([])}o[at[x.group]].push(x)});return o}
 function setProps(L){
   props=(Array.isArray(L)?L:[]).filter(function(x){return x&&typeof x.id==="string"&&typeof x.title==="string"&&/^\d{4}-\d{2}(-\d{2})?$/.test(x.date)&&(!x.fix||/^\d{4}-\d{2}(-\d{2})?$/.test(x.from))});
-  var n=propGroups().length;$("prn").textContent=n;$("prn").hidden=$("prdot").hidden=!n;
-  $("tbcal").setAttribute("aria-label",n?"カレンダー。提案が"+n+"件":"カレンダー");
+  $("prdot").hidden=!props.length;propBar();
   if($("app").classList.contains("rd"))drawRoad();
 }
+/* 帯：✕ を押した日は、その時にあった提案では出さない（次の日・新しい提案では、また出る） */
+function propBar(){
+  var g=propGroups(),off=(get("cal_propoff")||"").split("\n"),hide=!g.length||(off[0]===todayKey&&g.every(function(x){return off.indexOf(x[0].group,1)>0})),b=$("prbar");
+  $("prbt").textContent="節目の提案　"+g.length+"件";
+  if(b.hidden!==hide){b.hidden=hide;if(state.rows&&state.rows.length)layout(true)}
+}
+$("prgo").addEventListener("click",function(){if($("prsh").hidden)openProp();else $("prsh").hidden=true});
+$("prlat").addEventListener("click",function(){set("cal_propoff",[todayKey].concat(propGroups().map(function(x){return x[0].group})).join("\n"));$("prsh").hidden=true;propBar();toast("先の見通しで、いつでも見られます")});
 function loadProp(){
   if(DEMO||!token||propBusy)return;
   propBusy=true;propAt=Date.now();
