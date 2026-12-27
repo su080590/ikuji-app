@@ -649,7 +649,7 @@ body #calsh{left:8px;right:8px;border:0;border-radius:16px;box-shadow:0 0 0 .5px
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-26c"; /* 2026-12-26c：下のボタンを、ねんねミルクのように浮かせた（帯なし。後ろに予定がうつる）。日のカードを大きく（左右いっぱい、下はタブまで、終日の予定がない日はその行を出さない）。先の見通し・時間の下のボタンも浮かせた。2026-12-26b：日の表示を、月の上に重なるカードに（下のボタンと3つのタブはそのまま。左右＝前後の日、下に引く・外を押す・‹ 月 で月へ）。下のボタンは、さがす（日では ‹ 月）／全部・共有／＋／育児 ↻ の並び。26a：下のカレンダーのボタン＝押すと「全部」と「共有だけ」が切りかわる（月・時間表示とも）。長押しか、上へはじくと一覧。25a：Claude の見回りからの提案（節目を足す・直す）を、タブの数・下からの一覧・先の見通しの点線で出し、OK で反映。節目を押すと「終わった」、お祝い（花・花火・くす玉・シャンパン）、終わったことがらを「しまう」。24a：録音の途中でアプリが裏に回ったらマイクを放す。23a：2026-12-23a：月の表示で声で足すとき、言った時刻のまま（9〜18時に押しこめない）。20c：2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
+var VERSION="2026-12-27a"; /* 2026-12-27a：日のカードで、時間の所を下へすばやくはじくと、0時まで行かなくても月へ。2026-12-26c：下のボタンを、ねんねミルクのように浮かせた（帯なし。後ろに予定がうつる）。日のカードを大きく（左右いっぱい、下はタブまで、終日の予定がない日はその行を出さない）。先の見通し・時間の下のボタンも浮かせた。2026-12-26b：日の表示を、月の上に重なるカードに（下のボタンと3つのタブはそのまま。左右＝前後の日、下に引く・外を押す・‹ 月 で月へ）。下のボタンは、さがす（日では ‹ 月）／全部・共有／＋／育児 ↻ の並び。26a：下のカレンダーのボタン＝押すと「全部」と「共有だけ」が切りかわる（月・時間表示とも）。長押しか、上へはじくと一覧。25a：Claude の見回りからの提案（節目を足す・直す）を、タブの数・下からの一覧・先の見通しの点線で出し、OK で反映。節目を押すと「終わった」、お祝い（花・花火・くす玉・シャンパン）、終わったことがらを「しまう」。24a：録音の途中でアプリが裏に回ったらマイクを放す。23a：2026-12-23a：月の表示で声で足すとき、言った時刻のまま（9〜18時に押しこめない）。20c：2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1468,17 +1468,21 @@ function dayOut(){ /* カードを下へすべらせてから閉じる */
   $dayv.classList.add("back");void $dayv.offsetWidth;$dayv.style.transform="translateY("+($dayv.offsetHeight+20)+"px)";
   dvOut=setTimeout(function(){dvOut=0;if(state.dayKey)closeDay();$dayv.classList.remove("back");$dayv.style.transform=""},190);
 }
-/* 下に引く＝月へ。上の日付の所はいつでも、時間の所は一番上（0時）まで来ている時だけ */
+/* 下に引く＝月へ。上の日付の所はいつでも。時間の所は、一番上（0時）まで来ている時か、下へすばやくはじいた時（27a）。
+   はじいたと見る決まり：指を置いた時に止まっていて、0.28秒以内に120px以上、1ミリ秒に FLK px より速く、離す時も速いまま */
 (function(){
-  var d=null;
+  var d=null,scT=0,FLK=1.2;
+  $("dvscroll").addEventListener("scroll",function(){scT=Date.now()},{passive:true});
   $dayv.addEventListener("touchstart",function(ev){
     d=null;if(ev.touches.length!==1||ev.target.closest("#nbar,#nblk")||nsel)return;
-    var t=ev.touches[0];d={x:t.clientX,y:t.clientY,t:Date.now(),hd:!!ev.target.closest("#dvhd"),on:false,dy:0};
+    var t=ev.touches[0];d={x:t.clientX,y:t.clientY,t:Date.now(),hd:!!ev.target.closest("#dvhd"),on:false,dy:0,rest:Date.now()-scT>180};
   },{passive:true});
   $dayv.addEventListener("touchmove",function(ev){
     if(!d)return;var t=ev.touches[0],dx=t.clientX-d.x,dy=t.clientY-d.y;
+    if(d.fl){if(dy<d.dy-4||Math.abs(dx)>dy*.6)d=null;else{d.ps.push({y:t.clientY,t:Date.now()});d.dy=dy}return} /* 中はふつうにスクロールしている。速さだけ見る */
     if(!d.on){
       if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
+      if(!nbusy&&d.rest&&!d.hd&&dy>0&&Math.abs(dx)<dy*.6&&ev.target.closest("#dvscroll")&&$("dvscroll").scrollTop>0){d.fl=true;d.dy=dy;d.ps=[{y:d.y,t:d.t},{y:t.clientY,t:Date.now()}];return}
       if(!nbusy&&Math.abs(dx)>Math.abs(dy)){d.on=d.h=true}
       else if(nbusy||dy<=0||Math.abs(dx)>dy||(!d.hd&&(!ev.target.closest("#dvscroll")||$("dvscroll").scrollTop>0))){d=null;return}
       else{d.on=true;d.y=t.clientY;d.t=Date.now();sw=null;dy=0}
@@ -1488,7 +1492,13 @@ function dayOut(){ /* カードを下へすべらせてから閉じる */
     d.dy=Math.max(0,dy);$dayv.style.transform="translateY("+d.dy+"px)";$("dvbk").style.opacity=String(Math.max(.15,1-d.dy/420));
   },{passive:false});
   function end(ev){
-    if(!d)return;var q=d;d=null;if(!q.on)return;
+    if(!d)return;var q=d;d=null;
+    if(q.fl){
+      var n=Date.now(),a=n-q.t,ls=q.ps[q.ps.length-1],b=q.ps.filter(function(p){return ls.t-p.t>=45}).pop()||q.ps[0]; /* b：離す0.05秒ほど前 */
+      if(ev.type==="touchend"&&!nsel&&a<=280&&q.dy>=120&&q.dy/Math.max(1,a)>=FLK&&n-ls.t<50&&(ls.y-b.y)/Math.max(1,ls.t-b.t)>=FLK*.7){sw=null;dayOut()}
+      return;
+    }
+    if(!q.on)return;
     if(q.h){$("dvc0").style.transform="";return}
     $("dvbk").style.opacity="";
     if(ev.type==="touchend"&&(q.dy>90||(q.dy>36&&q.dy/Math.max(1,Date.now()-q.t)>.5))){dayOut();return}
