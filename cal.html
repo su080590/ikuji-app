@@ -192,7 +192,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 #calbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw}
 #calbtn{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} /* 押す＝全部⇔共有、長押し・上へはじく＝一覧（2026-12-26a） */
 #bar #calbtn.solo{box-shadow:0 0 0 2px var(--accent),0 3px 14px rgba(0,0,0,.18)}
-/* 下のボタン（2026-12-26b）：左＝さがす（日では ‹ 月）・全部／共有、右＝＋・育児 ↻。月でも日でも同じ場所 */
+/* 下のボタン（2026-12-26b）：左＝さがす（2026-12-28c：日でも同じ）・全部／共有、右＝＋・育児 ↻。月でも日でも同じ場所 */
 #bar .nav{display:flex;align-items:center;gap:8px}
 #bar .sp{flex:1}
 /* 浮かせる（2026-12-26c）：帯は高さ0で、ボタンだけがタブのすぐ上に重なる。すき間の指は、後ろの予定に届く */
@@ -220,8 +220,6 @@ body #calsh{left:8px;right:8px;border:0;border-radius:16px;box-shadow:0 0 0 .5px
 #bar .capg button,#bar .capg a{height:44px;min-width:46px;padding:0 9px}
 #bar .rnd{min-width:54px;padding:0 10px;justify-content:center;font-size:15px}
 #bar #calbtn{flex:0 1 auto}
-#dvback,#app.dv #find{display:none}
-#app.dv #dvback{display:inline-flex}
 /* 一覧は、下のボタンのすぐ上に出す（ボタンとタブをかくさない。もう一度ボタンを押すと閉じる） */
 #calsh{left:8px;right:8px;max-width:704px;border-radius:16px;border:0;box-shadow:0 0 0 .5px var(--line),0 8px 28px rgba(0,0,0,.22);padding:14px 14px 12px;max-height:60%}
 #calsh #cals{flex-wrap:wrap;overflow:visible;margin:0;padding:0;gap:8px}
@@ -552,7 +550,7 @@ body #calsh{left:8px;right:8px;border:0;border-radius:16px;box-shadow:0 0 0 .5px
   <main id="weeks"></main>
   <footer id="bar">
     <div class="nav">
-      <button id="find" class="cap rnd" aria-label="予定をさがす"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button><button id="dvback" class="cap rnd" type="button">‹ 月</button>
+      <button id="find" class="cap rnd" aria-label="予定をさがす"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
       <button id="calbtn" class="cap" aria-haspopup="dialog" aria-label="表示するカレンダーを選ぶ"><span id="caldots" aria-hidden="true"></span><span id="calbl">カレンダー</span></button>
       <span class="sp"></span>
       <button id="nplus" class="cap rnd" type="button" aria-label="予定を足す（声で）"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -702,7 +700,7 @@ body #calsh{left:8px;right:8px;border:0;border-radius:16px;box-shadow:0 0 0 .5px
 <script>
 (function(){
 "use strict";
-var VERSION="2026-12-28b"; /* 2026-12-28b：「時間」の実績を、「予定」と同じ分け方（部門）に。前の細かい名前は、カードの中の内訳に。 */ /* 2026-12-28a：「時間」に「予定」（これからの1週間の時間を、1日の上限・Duet と決めた配分とくらべる）。 */ /* 2026-12-27b：節目の提案は、月のカレンダーの上の1行の帯で（見る／✕＝今日はしまう。新しい提案が来たらまた出る）。カレンダーのタブは、提案があっても今日へ。2026-12-27a：日のカードで、時間の所を下へすばやくはじくと、0時まで行かなくても月へ。2026-12-26c：下のボタンを、ねんねミルクのように浮かせた（帯なし。後ろに予定がうつる）。日のカードを大きく（左右いっぱい、下はタブまで、終日の予定がない日はその行を出さない）。先の見通し・時間の下のボタンも浮かせた。2026-12-26b：日の表示を、月の上に重なるカードに（下のボタンと3つのタブはそのまま。左右＝前後の日、下に引く・外を押す・‹ 月 で月へ）。下のボタンは、さがす（日では ‹ 月）／全部・共有／＋／育児 ↻ の並び。26a：下のカレンダーのボタン＝押すと「全部」と「共有だけ」が切りかわる（月・時間表示とも）。長押しか、上へはじくと一覧。25a：Claude の見回りからの提案（節目を足す・直す）を、タブの数・下からの一覧・先の見通しの点線で出し、OK で反映。節目を押すと「終わった」、お祝い（花・花火・くす玉・シャンパン）、終わったことがらを「しまう」。24a：録音の途中でアプリが裏に回ったらマイクを放す。23a：2026-12-23a：月の表示で声で足すとき、言った時刻のまま（9〜18時に押しこめない）。20c：2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
+var VERSION="2026-12-28c"; /* 2026-12-28c：日を見ている時も、左下はさがすボタンのまま（月へは、下に引く・はじく・外を押す）。日からさがした時は「‹ 日へ」で、見ていた日・時刻にもどる。 */ /* 2026-12-28b：「時間」の実績を、「予定」と同じ分け方（部門）に。前の細かい名前は、カードの中の内訳に。 */ /* 2026-12-28a：「時間」に「予定」（これからの1週間の時間を、1日の上限・Duet と決めた配分とくらべる）。 */ /* 2026-12-27b：節目の提案は、月のカレンダーの上の1行の帯で（見る／✕＝今日はしまう。新しい提案が来たらまた出る）。カレンダーのタブは、提案があっても今日へ。2026-12-27a：日のカードで、時間の所を下へすばやくはじくと、0時まで行かなくても月へ。2026-12-26c：下のボタンを、ねんねミルクのように浮かせた（帯なし。後ろに予定がうつる）。日のカードを大きく（左右いっぱい、下はタブまで、終日の予定がない日はその行を出さない）。先の見通し・時間の下のボタンも浮かせた。2026-12-26b：日の表示を、月の上に重なるカードに（下のボタンと3つのタブはそのまま。左右＝前後の日、下に引く・外を押す・‹ 月 で月へ）。下のボタンは、さがす（日では ‹ 月）／全部・共有／＋／育児 ↻ の並び。26a：下のカレンダーのボタン＝押すと「全部」と「共有だけ」が切りかわる（月・時間表示とも）。長押しか、上へはじくと一覧。25a：Claude の見回りからの提案（節目を足す・直す）を、タブの数・下からの一覧・先の見通しの点線で出し、OK で反映。節目を押すと「終わった」、お祝い（花・花火・くす玉・シャンパン）、終わったことがらを「しまう」。24a：録音の途中でアプリが裏に回ったらマイクを放す。23a：2026-12-23a：月の表示で声で足すとき、言った時刻のまま（9〜18時に押しこめない）。20c：2026-12-20c：時間表示で、仮・候補とかさならない時間は全部の幅。先の見通しで、過去の月も上へスクロールで見られる（節目がある月だけ）。20b：2026-12-20b：先の見通しの「今」の球が、今日の位置まで下がって光る。20a：2026-12-20a：時間表示の下にもカレンダーを選ぶボタン。14a：2026-12-14a：月の週の予定が、時間表示の上にすけて出る（赤い小さい弧）のを直した。11e：2026-12-11e：月の表示から予定を足す（時間軸を長押し・日付を長押しで終日・＋で声）。11d：2026-12-11d：予定のタイトルにも声のボタン。打っている間は画面をさわらない（日本語の変換が出るように）。11c：2026-12-11c：声の入力の見た目を Claude のように（欄のかわりに ✕・動く波・✓）。無音は送らない。11b：検索に声のボタン（録音 → Gemini）。11a：アイコンのバッジに今日の日付 */
 var API_URL="https://script.google.com/macros/s/AKfycbyIkc-zEL9Xcv5Z_IDJuieHNbNKwHTJIwPbTPFdmLSgCeKHN5YC7-yCZxR6Rf_gvCRe1g/exec";
 var SHORTCUT="予定を送る";
 var HIST_FROM="2025-01-01"; /* 過去の予定は、ここから先を読める（検索を開いたとき・前の月へ動いたときに、まとめて読む） */
@@ -1497,7 +1495,7 @@ function openDay(k){
 }
 function closeDay(){
   clearNew();state.dayKey=null;$dayv.hidden=$("dvbk").hidden=true;$("app").classList.remove("dv");closeSheet();
-  if(sBack){var t=sBack.top;sBack=null;$("dvback").textContent="‹ 月";$("srch").hidden=false;renderSearch();$("sres").scrollTop=t}
+  if(sBack){var t=sBack.top;sBack=null;$("srch").hidden=false;renderSearch();$("sres").scrollTop=t}
 }
 function goDay(k,dir){
   var top=$("dvscroll").scrollTop,d=ymd(k);
@@ -1559,7 +1557,7 @@ function dayOut(){ /* カードを下へすべらせてから閉じる */
   }
   $dayv.addEventListener("touchend",end);$dayv.addEventListener("touchcancel",end);
 })();
-$("dvback").addEventListener("click",dayOut);$("dvbk").addEventListener("click",dayOut);
+$("dvbk").addEventListener("click",dayOut);
 window.addEventListener("resize",function(){if(!$dayv.hidden)setTimeout(dvFit,150)});
 function dayToday(){if(state.dayKey!==todayKey)goDay(todayKey,0);var n=new Date();$("dvscroll").scrollTop=Math.max(0,(n.getHours()-1)*HH-8)}
 /* 左右のスワイプ：上の日付のならび（と日付の見出し）＝前後の週、その下＝前後の日（iPhone のカレンダーと同じ。2026-12-03k）。
@@ -1802,7 +1800,7 @@ $("nplus").addEventListener("click",function(){
   if(smic)return;
   var n=new Date(),s=Math.min(23,n.getHours()+1)*60;
   var k0=state.dayKey||todayKey; /* 日を見ている時は、その日に足す（2026-12-26b） */
-  if(state.dayKey){sBack=null;$("dvback").textContent="‹ 月";closeDay()}
+  if(state.dayKey){sBack=sDay=null;closeDay()}
   mGo(k0);
   mNew(k0,s,false);
   if(!smicOK()){$("nttl").focus();return}
@@ -1976,10 +1974,10 @@ function row(e,words,opt){
   return b;
 }
 /* 検索から予定を開いたら、時間表示の「もどる」で検索の画面（同じ言葉・同じ位置）にもどる */
-var sBack=null;
+var sBack=null,sDay=null; /* sDay：日を見ていてさがした時の、その日と時刻の位置（「‹ 日へ」でもどる。2026-12-28c） */
 function openFound(e){
   addRecent($("sq").value);
-  sBack={top:$("sres").scrollTop};$("dvback").textContent="‹ 検索";
+  sBack={top:$("sres").scrollTop};if(state.dayKey&&nsel)clearNew();
   var d=ymd(e.day);$("srch").hidden=true;
   state.y=d.getFullYear();state.m=d.getMonth();buildMonth(false);
   openDay(e.day);openSheet(e);
@@ -2060,7 +2058,10 @@ function openSearch(q){
   renderSearch();
   if(q==null)try{$("sq").focus()}catch(e){}
 }
-$("find").addEventListener("click",function(){openSearch(null)});
+$("find").addEventListener("click",function(){
+  if(state.dayKey&&sBack){dayOut();return} /* 検索から開いた日：さっきの結果にもどる */
+  sDay=state.dayKey?{k:state.dayKey,top:$("dvscroll").scrollTop}:null;$("sback").textContent=sDay?"‹ 日へ":"‹ 月へ";openSearch(null);
+});
 /* キーボードが出たら、検索の入力がかくれないように、キーボードの高さだけ下をあける（iPhone は、キーボードが画面の上にかぶさるため） */
 if(window.visualViewport){(function(){
   var vv=window.visualViewport,fix=function(){
@@ -2071,7 +2072,10 @@ if(window.visualViewport){(function(){
   vv.addEventListener("resize",fix);vv.addEventListener("scroll",fix);
   $("sq").addEventListener("blur",function(){setTimeout(fix,300)});
 })()}
-$("sback").addEventListener("click",function(){smicCancel();sBack=null;$("srch").hidden=true;$("sq").blur()});
+$("sback").addEventListener("click",function(){
+  var q=sDay;smicCancel();sBack=sDay=null;$("srch").hidden=true;$("sq").blur();$("sback").textContent="‹ 月へ";
+  if(q&&state.dayKey!==q.k){var d=ymd(q.k);state.y=d.getFullYear();state.m=d.getMonth();buildMonth(false);openDay(q.k);$("dvscroll").scrollTop=q.top}
+});
 
 /* ---- 検索の声（2026-12-11b、見た目は 11c）：録音（getUserMedia＋MediaRecorder）→ ねんねミルクの Apps Script の apiStt（Gemini）→ 検索欄に入れてさがす。
    ページの聞き取り（SpeechRecognition）は使わない（ホーム画面のアプリで1回使うとマイクが無音になる。12-09）。録音だけなら何回でもできる（12-11 実機）。
