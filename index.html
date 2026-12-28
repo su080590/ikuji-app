@@ -241,7 +241,7 @@
             height: calc(100vh - 138px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
             height: calc(100dvh - 138px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   #viewAi > * { flex: none; }
-  #viewAi .chatBox { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; margin-bottom: 7px; }
+  #viewAi .chatBox { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; margin-bottom: 7px; overscroll-behavior: contain; }
   #viewAi .chat { margin-bottom: 0; }
   .chatBox { margin-bottom: 7px; }
   .dsep { text-align: center; font-size: 11px; color: var(--mute); margin: 8px 0 4px; }
@@ -253,7 +253,6 @@
   .rt { text-align: right; } .rt .bm { margin-right: 4px; }
   .bb button.cont { display: block; margin-top: 6px; font-size: 12px; padding: 5px 10px; border-radius: 999px; background: #f0eff6; color: var(--p); }
   .bb a { display: block; color: var(--p); font-size: 13px; }
-  button.more { display: block; margin: 0 auto 4px; font-size: 12px; padding: 5px 12px; border-radius: 999px; background: #e9e7f5; color: #555; }
   /* ===== たよろか ===== */
   a.lk { display: flex; align-items: center; gap: 8px; padding: 9px 2px; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink); }
   a.lk:first-of-type { border-top: 0; }
@@ -490,7 +489,7 @@
   <!-- ===== しゃべろ（お知らせとチャット）。上：記録の確認（固定）／まん中：吹き出し（ここだけ動く）／下：Claude に聞く（固定） ===== -->
   <div id="viewAi" hidden>
     <div id="chkBox"></div>
-    <div class="chatBox" id="chatScroll"><button class="more" id="ntMore" hidden>前のお知らせを見る</button><div id="ntBox"><div class="card" id="ntLoad">読み込み中…</div></div></div>
+    <div class="chatBox" id="chatScroll"><div id="ntBox"><div class="card" id="ntLoad">読み込み中…</div></div></div>
     <div class="chat">
       <div class="ch"><div class="seg" id="askMode"><button data-m="ask" class="on">聞く</button><button data-m="maint">こうしてや</button></div><span id="askHint">すぐ返事・あとで Claude が確認</span></div>
       <div class="taWrap"><textarea id="chatIn" placeholder="例：先週より夜寝てる？"></textarea><span class="grip" id="chatGrip"></span></div>
@@ -632,7 +631,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-26f';
+  var VERSION = '2026-12-29b';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -1282,7 +1281,7 @@
     if (name === 'ta') { drawStock(); drawLinks(); loadStock().then(loadLinks); }
     if (name === 'ai') {
       // 開いたとき：まだ読んでいない一番古い吹き出しまで動かす（全部読んでいれば一番下）。読み込みが終わるまでの描き直しも同じ場所へ
-      seenOpen = seen; seenQaOpen = seenQa || {}; ntAll = false; aiJump = true;
+      seenOpen = seen; seenQaOpen = seenQa || {}; aiJump = true;
       if (nData) drawNotices();
       loadNotices().then(function () { aiJump = false; });
     }
@@ -1685,7 +1684,7 @@
   var seenQa = null, seenQaOpen = {};
   try { seenQa = JSON.parse(store('ikuji_seenqa') || 'null'); } catch (e) {}
   function qaOk(x) { return !!x.qk && x.done && x.chk === '合っている'; } // すぐの返事を Claude が見て、合っていた（12-26e）
-  function qaUnread(x) { return x.done && !qaOk(x) && seenQa && !seenQa[x.t]; }
+  function qaUnread(x) { return x.done && !x.old && !qaOk(x) && seenQa && !seenQa[x.t]; }
   function markQaSeen() {
     if (!nData) return; var m = {};
     (nData.qa || []).forEach(function (x) { if (x.done) m[x.t] = 1; });
@@ -1701,13 +1700,54 @@
     return n;
   }
   function drawBadge() { var n = unreadCount(); $('aiBadge').textContent = n; show('aiBadge', n > 0 && curTab !== 'ai'); }
+  // ---- もっと前の分（12-29b）：上の近くまで来たら、続きの30件を読む（apiOlder）。いつもの読み直しで返る新しい30件とつなげて持つ ----
+  // chFrom＝ここから新しい分は、すきまなく持っている（種類ごとに30件までなので、いちばん新しい切れ目に合わせる）
+  var chFrom = {}, chMore = { ask: true, maint: true }, chBusy = false, chWait = 0;
+  function chFloor(lists) { return lists.reduce(function (m, l) { return (l || []).length < 25 ? m : Math.max(m, Math.min.apply(null, l.map(function (x) { return x.t || 1e15; }))); }, 0); }
+  function chKeep(old, nw) { // 新しい分が来ても、読んであった前の分を残す
+    if (!nw || nw.length < 25 || !old) return nw || [];
+    var m = Math.min.apply(null, nw.map(function (x) { return x.t || 1e15; }));
+    return old.filter(function (x) { return x.t < m; }).concat(nw);
+  }
+  function chTake(res) {
+    ['notices', 'qa', 'maint'].forEach(function (k) { if (res[k]) nData[k] = chKeep(nData[k], res[k]); });
+  }
+  function chOlder() {
+    var v = askMode === 'maint' ? 'maint' : 'ask';
+    if (!nData || chBusy || !chMore[v] || curTab !== 'ai' || Date.now() < chWait) return;
+    var held = v === 'maint' ? nData.maint || [] : nData.notices.concat(nData.qa || []);
+    var bf = chFrom[v] || (held.length ? Math.min.apply(null, held.map(function (x) { return x.t || 1e15; })) : Date.now());
+    chBusy = true;
+    post({ token: token, api: 'apiOlder', view: v, before: bf, kz: v === 'ask' && !nData.kzOld && nData.kizuki ? nData.kizuki.t : 0 }, 20000).then(function (res) {
+      chBusy = false;
+      if (!res || !res.ok) { chMore[v] = false; } // 前のサーバー（版73まで）では、今ある分だけ見せる
+      else {
+        ['notices', 'qa', 'maint', 'kizuki'].forEach(function (k) {
+          var key = k === 'kizuki' ? 'kzOld' : k, l = nData[key] = nData[key] || [], has = {};
+          l.forEach(function (x) { has[x.t + (x.q || x.text)] = 1; });
+          (res[k] || []).forEach(function (x) { x.old = 1; if (!has[x.t + (x.q || x.text)]) l.push(x); });
+        });
+        var ts = [].concat(res.notices || [], res.qa || [], res.maint || [], res.kizuki || []).map(function (x) { return x.t; });
+        chMore[v] = !!res.more && ts.length > 0; chFrom[v] = chMore[v] ? Math.min.apply(null, ts) : 1;
+      }
+      if (curTab !== 'ai' || (askMode === 'maint' ? 'maint' : 'ask') !== v) return;
+      // 読んでいた所が動かないように、いま一番上に見えている吹き出しを、同じ高さにもどす
+      var sc = $('chatScroll'), top = sc.scrollTop, at = [].filter.call(sc.querySelectorAll('.bm'), function (e) { return e.offsetTop >= top; })[0], k = at && at.getAttribute('data-k'), d = at ? at.offsetTop - top : 0;
+      drawNotices();
+      var to = k && [].filter.call(sc.querySelectorAll('.bm'), function (e) { return e.getAttribute('data-k') === k; })[0];
+      if (to) sc.scrollTop = to.offsetTop - d;
+    }).catch(function () { chBusy = false; chWait = Date.now() + 4000; });
+  }
   function loadNotices() {
     if (!token) return Promise.resolve();
-    return call('apiNotices', {}, function (res) { nData = res; checksData = res.checks || [];
+    return call('apiNotices', {}, function (res) {
+      var o = nData; nData = res;
+      if (o) { ['notices', 'qa', 'maint'].forEach(function (k) { nData[k] = chKeep(o[k], res[k]); }); nData.kzOld = o.kzOld; }
+      else { chFrom.ask = chFloor([res.notices, res.qa]); chFrom.maint = chFloor([res.maint]); }
+      checksData = res.checks || [];
       // はじめて（覚えがない）のとき：今までの決まり（返事の時刻が「読んだ時刻」より前）で読んだことにしておく
-      if (!seenQa) { seenQa = {}; (res.qa || []).forEach(function (x) { if (x.done && x.at <= seen) seenQa[x.t] = 1; }); store('ikuji_seenqa', JSON.stringify(seenQa)); } if (curTab === 'ai') drawNotices(); drawBadge(); }, function () { if (!nData && $('ntLoad')) setT('ntLoad', '読み込めませんでした。'); });
+      if (!seenQa) { seenQa = {}; (res.qa || []).forEach(function (x) { if (x.done && x.at <= seen) seenQa[x.t] = 1; }); store('ikuji_seenqa', JSON.stringify(seenQa)); seenQaOpen = Object.assign({}, seenQa); } if (curTab === 'ai') drawNotices(); drawBadge(); }, function () { if (!nData && $('ntLoad')) setT('ntLoad', '読み込めませんでした。'); });
   }
-  var ntAll = false;
   // 返り値：今週の気づきの吹き出し（あれば）。「今週の気づき」ボタンがそこまで動かすのに使う
   function drawNotices() {
     if (!nData) return null;
@@ -1753,9 +1793,8 @@
       });
       d.appendChild(t); d.appendChild(m); d.appendChild(w); d.appendChild(r); cb.appendChild(d);
     });
-    // まん中：チャットの吹き出し。古い順に上から、新しいものが下。今日と昨日だけ（前の分は「前のお知らせを見る」）
+    // まん中：チャットの吹き出し。古い順に上から、新しいものが下。全部つなげて出し、開いた時は一番下（未読があればそこ）。前の分は、メッセージのように上へさかのぼる（12-29a）
     var box = $('ntBox'); box.innerHTML = '';
-    var cutoff = addDays(today0(), -1).getTime();
     // 見せる吹き出しは下の切り替えで変わる（11-15a）：「Claude に聞く」＝お知らせ・気づき・質問と返事／「こうしてや」＝そのメモだけ
     var mtView = askMode === 'maint';
     var all = mtView ? [] : nData.notices.slice();
@@ -1767,17 +1806,18 @@
       // すぐの返事（Gemini・記録の計算・案内）。Claude が見直したら ✓ か、下に訂正・補足が出る（12-26e）
       if (x.qk) all.push({ t: x.t + 1, kind: x.src === 'Gemini' ? 'すぐの返事（Gemini）' : x.src, text: x.qk, q: x.q, ans: true, fresh: false, sub: qaOk(x) ? '✓ Claude が確認' : x.done ? '' : x.src === '案内' ? 'このあと Claude が答えます' : 'Claude の確認はこれから', link: qaOk(x) ? x.link : '' });
       // 返事は、かならず質問のすぐ下に出す（返事の時刻は分までなので、同じ分に届くと質問より上に並んだ。11-15d）
-      if (x.done && !qaOk(x)) all.push({ t: Math.max(x.at || 0, x.t + 2), kind: 'Claude' + (x.qk && /^(訂正|補足)$/.test(x.chk) ? 'の' + x.chk : ''), text: x.a, link: x.link, q: x.q, ans: true, fresh: !seenQaOpen[x.t] });
+      if (x.done && !qaOk(x)) all.push({ t: Math.max(x.at || 0, x.t + 2), kind: 'Claude' + (x.qk && /^(訂正|補足)$/.test(x.chk) ? 'の' + x.chk : ''), text: x.a, link: x.link, q: x.q, ans: true, fresh: !x.old && !seenQaOpen[x.t] });
     });
     if (mtView) (nData.maint || []).forEach(function (x) { all.push({ t: x.t, kind: (x.who ? x.who + '・' : '') + 'こうしてや', text: x.text, me: true, mt: true, src: 'maint', state: x.state }); });
+    if (!mtView) (nData.kzOld || []).forEach(function (x) { if (!kz || x.t !== kz.t) all.push({ t: x.t, kind: '週の気づき', text: x.text }); });
     all.sort(function (a, b) { return a.t - b.t; });
-    var list = ntAll || mtView ? all : all.filter(function (x) { return x.t >= cutoff; }); // メモは古いものも全部見せる（直ったかを見るため）
-    show('ntMore', !ntAll && all.length > list.length);
+    var from = chFrom[mtView ? 'maint' : 'ask'] || 0, list = all.filter(function (x) { return x.t >= from || x.kz; });
+    if (chMore[mtView ? 'maint' : 'ask'] && list.length) { var ld = document.createElement('div'); ld.className = 'dsep'; ld.id = 'chLoad'; ld.textContent = '前の分を読み込み中…'; box.appendChild(ld); }
     var lastDay = '', firstNew = null, kzEl = null;
     list.forEach(function (x) {
       var d = new Date(x.t), dk = dayLabel(new Date(d.getFullYear(), d.getMonth(), d.getDate())), sp = null;
       if (dk !== lastDay) { sp = document.createElement('div'); sp.className = 'dsep'; sp.textContent = dk; box.appendChild(sp); lastDay = dk; }
-      var m = document.createElement('div'); m.className = 'bm'; m.innerHTML = '<b></b>'; m.querySelector('b').textContent = x.kind || 'お知らせ'; m.appendChild(document.createTextNode(hm(x.t))); box.appendChild(m);
+      var m = document.createElement('div'); m.className = 'bm'; m.setAttribute('data-k', x.t + (x.kind || '')); m.innerHTML = '<b></b>'; m.querySelector('b').textContent = x.kind || 'お知らせ'; m.appendChild(document.createTextNode(hm(x.t))); box.appendChild(m);
       if (x.wait) m.appendChild(document.createTextNode('　返事待ち'));
       if (x.busy) m.appendChild(document.createTextNode('　返事を書いています…'));
       if (x.sub) m.appendChild(document.createTextNode('　' + x.sub));
@@ -1800,7 +1840,7 @@
       }
       var wrap = document.createElement('div'); if (x.me) { wrap.className = 'rt'; m.style.textAlign = 'right'; } wrap.appendChild(b); box.appendChild(wrap);
     });
-    if (!list.length) { var e = document.createElement('div'); e.className = 'dsep'; e.textContent = mtView ? 'メモはまだないで。直したいこと・ほしい機能を書いてな。' : '今日と昨日のお知らせはないで。離乳食のクリア、質問の返事がここに出ます。'; box.appendChild(e); }
+    if (!list.length) { var e = document.createElement('div'); e.className = 'dsep'; e.textContent = mtView ? 'メモはまだないで。直したいこと・ほしい機能を書いてな。' : 'お知らせはまだないで。離乳食のクリア、質問の返事がここに出ます。'; box.appendChild(e); }
     // 読んだことにするのは、しゃべろを開いていて、お知らせ・返事を見せているときだけ（「こうしてや」を見ている間は読んだことにしない。11-15c）
     if (curTab === 'ai' && !mtView) { seen = nData.now || Date.now(); store('ikuji_seen', seen); markQaSeen(); }
     drawBadge();
@@ -1808,9 +1848,15 @@
     var sc = $('chatScroll');
     if (aiJump) sc.scrollTop = firstNew ? Math.max(0, firstNew.offsetTop - 4) : sc.scrollHeight;
     else sc.scrollTop = sc0;
+    if (curTab === 'ai' && sc.scrollHeight <= sc.clientHeight + 40) setTimeout(chOlder, 0); // まだ動かせないほど少ない時も、前の分を読む
     return kzEl;
   }
-  $('ntMore').addEventListener('click', function () { ntAll = true; drawNotices(); });
+  // 一番下を見ている時に、下の知らせが出て吹き出しの場所がせまくなっても、一番下のまま（12-29a）
+  (function () {
+    var sc = $('chatScroll'), low = true;
+    sc.addEventListener('scroll', function () { low = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 30; if (sc.scrollTop < 600) chOlder(); }, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(function () { if (low && curTab === 'ai') sc.scrollTop = sc.scrollHeight; }).observe(sc);
+  })();
   // ===== 自分が送った質問・メンテのメモを直す／消す（11-14a） =====
   var cEditing = null, cDelTimer = null;
   function openChatEdit(x) {
@@ -1829,7 +1875,12 @@
     setBusy(true);
     call('apiAskEdit', req, function (res) {
       setBusy(false); closeChatEdit();
-      if (nData) { if (res.qa) nData.qa = res.qa; if (res.maint) nData.maint = res.maint; drawNotices(); }
+      if (nData) {
+        var ed0 = x.src === 'maint' ? 'maint' : 'qa'; // さかのぼって読んだ分にも、直した・消したをうつす
+        nData[ed0] = (nData[ed0] || []).filter(function (y) { return act !== 'delete' || y.t !== x.t; });
+        nData[ed0].forEach(function (y) { if (act === 'edit' && y.t === x.t) { if (ed0 === 'qa') y.q = req.newText; else y.text = req.newText; } });
+        chTake(res); drawNotices();
+      }
       say(res.message);
       var ed = act === 'edit' && x.src === 'ask' && (res.qa || []).filter(function (y) { return y.t === x.t && !y.done && 'qk' in y; })[0];
       if (ed) askQuick(ed, res.message, false); // 直した文で、すぐの返事をもらい直す
@@ -1848,7 +1899,6 @@
     if (!kz || !kz.text) { say('今週の気づきはまだないで。週に1回、記録を読んで届きます。'); return; }
     if (!kz.t) { say('今週の気づき' + (kz.meta ? '（' + kz.meta + '）' : '') + '\n' + kz.text); return; }
     if (askMode === 'maint') document.querySelector('#askMode [data-m="ask"]').click();
-    ntAll = true;
     var el = drawNotices();
     if (el) $('chatScroll').scrollTop = Math.max(0, el.offsetTop - 4);
   });
@@ -1859,7 +1909,7 @@
       var mt = askMode === 'maint';
       setT('askHint', mt ? '写真は Claude のチャットへ' : 'すぐ返事・あとで Claude が確認');
       $('chatIn').placeholder = mt ? '直したいこと・ほしい機能' : '例：先週より夜寝てる？';
-      ntAll = false; aiJump = false; drawNotices(); var sc = $('chatScroll'); sc.scrollTop = sc.scrollHeight; // 見せる吹き出しを切り替える（11-15a）
+      aiJump = false; drawNotices(); var sc = $('chatScroll'); sc.scrollTop = sc.scrollHeight; // 見せる吹き出しを切り替える（11-15a）
       document.querySelectorAll('.cq [data-q]').forEach(function (q) { q.hidden = mt; });
       setT('chatGo', mt ? '残す' : '送る');
     });
@@ -1871,7 +1921,7 @@
     askBusy[x.t] = 1; drawNotices(); var sc = $('chatScroll'); sc.scrollTop = sc.scrollHeight;
     post({ token: token, api: 'apiQuick', t: x.t, text: x.q }, 30000).catch(function () { return { ok: false }; }).then(function (res) {
       delete askBusy[x.t];
-      if (res.qa && nData) nData.qa = res.qa;
+      if (res.qa && nData) chTake({ qa: res.qa });
       if (curTab === 'ai') { drawNotices(); sc.scrollTop = sc.scrollHeight; }
       if (!(res.ok && res.quick)) say(late ? msg : (res.ok && res.message ? res.message + '毎時53分ごろ（7〜22時）に届きます。' : msg), false);
     });
@@ -1885,8 +1935,7 @@
     call('apiAsk', req, function (res) {
       setBusy(false); $('chatIn').value = ''; $('chatIn').style.height = '';
       if (nData) {
-        if (res.qa) nData.qa = res.qa;
-        if (res.maint) nData.maint = res.maint;
+        chTake({ qa: res.qa, maint: res.maint });
         drawNotices();
         var sc = $('chatScroll'); sc.scrollTop = sc.scrollHeight; // 自分が送ったものが見えるように、一番下へ
       }
