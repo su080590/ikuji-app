@@ -64,6 +64,7 @@
   .vrec .vw i { flex: none; width: 3px; height: 3px; border-radius: 2px; background: var(--p); transition: height .08s linear; }
   .vrec .vt { flex: none; font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; }
   #vrNote { font-size: 14px; line-height: 1.5; color: #b45309; margin: 0 2px 8px; } #vrNote small { color: var(--mute); font-size: 11px; }
+  .vrec .vw { font-size: 14px; color: var(--mute); white-space: nowrap; }
   .vrec .vwait { flex: 1; font-size: 14px; color: var(--mute); padding-left: 4px; }
   .talkDay { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .talkDay[hidden] { display: none; }
@@ -631,7 +632,7 @@
   </div>
 
 <script>
-  var VERSION = '2026-12-29b';
+  var VERSION = '2026-12-29c';
   // iPhone のホーム画面アプリだけ：ページを画面の高さ（screen.height）以上にして、下のタブが浮くのを防ぐ。向きを変えたときも合わせ直す
   function fixStandalone() { try { if (navigator.standalone === true) document.body.style.minHeight = (Math.abs(window.orientation) === 90 ? screen.width : screen.height) + 'px'; } catch (e) {} }
   fixStandalone(); window.addEventListener('orientationchange', fixStandalone);
@@ -846,7 +847,7 @@
   function audioMode(t) { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch (e) {} }
   function audioUnlock() {
     try { if (!micHeld()) audioMode('ambient');
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {}
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume(); } catch (e) {}
   }
   function chime() {
     try { if (!actx || micHeld()) return; audioMode('ambient'); var t0 = actx.currentTime; // 録音の間は鳴らさない（声に混ざる・マイクが止まるため）
@@ -1132,10 +1133,64 @@
   var VX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var VOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function vrMime() { var c = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/aac']; for (var i = 0; i < c.length; i++) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} } return ''; }
-  function vrEnd(v) { // 録音のうしろかたづけ（マイク・音の計り・タイマー）
-    clearInterval(v.tm); cancelAnimationFrame(v.raf); micAt = 0;
+  function vrFree(v) { // マイクと音の計りを放す
     try { v.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
     try { v.ac && v.ac.close(); } catch (e) {}
+    v.st = v.ac = v.an = null;
+  }
+  // 話しても波が平らなまま、の直し（12-29c）。平らになるわけは2つある
+  //  ①音の計りだけが止まっている（録音はできている）→ 計りを作り直す。だめなら「録音中」と出し、声があるかは録音のあとで調べる
+  //  ②マイクから本当に音が来ていない（ちょうど 0 が続く。静かな部屋でも 0 にはならない）→ マイクをつなぎ直す（2回まで）。だめなら、そう知らせる
+  function vrMeter(v) {
+    try { v.ac && v.ac.close(); } catch (e) {}
+    v.ac = v.an = null; v.live = 0;
+    try { v.ac = new (window.AudioContext || window.webkitAudioContext)(); if (v.ac.state !== 'running') Promise.resolve(v.ac.resume()).catch(function () {}); v.an = v.ac.createAnalyser(); v.an.fftSize = 1024; v.buf = new Float32Array(1024); v.ac.createMediaStreamSource(v.st).connect(v.an); } catch (e) { v.an = null; }
+  }
+  function vrCheck(v) {
+    if (v.re || vr !== v) return;
+    var el = Date.now() - v.t1;
+    if (v.ac && v.ac.state === 'running' && v.ac.currentTime > 0.2) { if (!v.live) v.live = Date.now(); }
+    else if (!v.live && !v.blind && el > 900) {
+      if (!v.remade) { v.remade = true; v.t1 = Date.now(); vrMeter(v); }
+      else { v.blind = true; v.box.querySelector('.vw').textContent = '録音中'; }
+      return;
+    }
+    if (v.live && Date.now() - v.live > 900 && v.peak < 0.00001) vrAgain(v);
+  }
+  function vrAgain(v) {
+    var tr = v.st && v.st.getAudioTracks()[0], why = 'silent' + (tr && tr.muted ? ' muted' : '') + (v.tries ? ' x' + v.tries : '');
+    var old = v.rec; v.rec = null; try { old.stop(); } catch (e) {}
+    vrFree(v);
+    if (v.tries >= 2) { vr = null; vrEnd(v); vrDone(v); vrNote('マイクから音が入ってきません。アプリを閉じて開き直すか、キーボードのマイクを使ってください。', v.cfg, why); return; }
+    v.tries++; v.re = true; v.box.querySelector('.vw').textContent = 'つなぎ直しています…';
+    setTimeout(function () {
+      if (vr !== v) return;
+      micAt = Date.now(); audioMode('play-and-record');
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+        if (vr !== v) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+        v.re = false; vrOpen(v, st);
+      }).catch(function (e) { if (vr !== v) return; vr = null; vrEnd(v); vrDone(v); vrNote('マイクをつなぎ直せませんでした。🎤 をもう一度押してください。', v.cfg, (e && e.name) || ''); });
+    }, 350);
+  }
+  // 録音した音の大きさ（いちばん大きい所）。調べられなければ -1
+  function vrLoud(blob) {
+    return new Promise(function (ok) {
+      setTimeout(function () { ok(-1); }, 4000);
+      try {
+        var fr = new FileReader(); fr.onerror = function () { ok(-1); };
+        fr.onload = function () {
+          try {
+            var oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+            oc.decodeAudioData(fr.result, function (b) { var d = b.getChannelData(0), m = 0; for (var i = 0; i < d.length; i += 3) { var x = d[i] < 0 ? -d[i] : d[i]; if (x > m) m = x; } ok(m); }, function () { ok(-1); });
+          } catch (e) { ok(-1); }
+        };
+        fr.readAsArrayBuffer(blob);
+      } catch (e) { ok(-1); }
+    });
+  }
+  function vrEnd(v) { // 録音のうしろかたづけ（マイク・音の計り・タイマー）
+    clearInterval(v.tm); cancelAnimationFrame(v.raf); micAt = 0; vrFree(v);
+    if (v.tries) audioMode('auto');
   }
   function vrDone(v) { if (v.box && v.box.parentNode) v.box.parentNode.removeChild(v.box); v.cfg.hide.forEach(function (el) { el.style.display = ''; }); }
   // マイクが使えなかった時の知らせ：欄のすぐ上に出す（欄と 🎤 はそのまま使える）。小さい字は原因の名前（写真を送ってもらえば分かるように）
@@ -1152,7 +1207,8 @@
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { say('この端末では録音できません。キーボードのマイクで話してください。'); return; }
     if (micHeld()) return;
     vrNote('');
-    micAt = Date.now(); audioMode('auto');
+    micAt = Date.now(); try { if (actx && actx.state === 'running') actx.suspend(); } catch (e) {} // 効果音の音の口を休ませてから、マイクを使う（12-29c）
+    audioMode('auto');
     // すぐ断られた時（許可の画面が出ないまま）は、少し待って1回だけ自動でやり直す
     var ask = function () { return navigator.mediaDevices.getUserMedia({ audio: true }); }, a0 = Date.now();
     ask().catch(function (e) {
@@ -1161,56 +1217,72 @@
     }).then(function (st) {
       if (document.hidden || !cfg.at.getClientRects().length) { st.getTracks().forEach(function (t) { t.stop(); }); micAt = 0; return; } // 待っている間に閉じた
       if (vr) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
-      var mt = vrMime(), rec;
-      try { rec = mt ? new MediaRecorder(st, { mimeType: mt }) : new MediaRecorder(st); } catch (e) { st.getTracks().forEach(function (t) { t.stop(); }); micAt = 0; vrNote('録音を始められませんでした。🎤 をもう一度押してください。', cfg); return; }
-      var v = { st: st, rec: rec, ch: [], t0: Date.now(), cfg: cfg, drop: false, tm: 0, raf: 0, peak: 0, ac: null, an: null, bars: [] };
+      var v = { cfg: cfg, drop: false, tm: 0, raf: 0, tries: 0, bars: [] };
       vr = v;
       // 欄のかわりに出す：✕・波・時間・✓
       var box = document.createElement('div'); box.className = 'vrec';
       box.innerHTML = '<button type="button" class="vx" aria-label="取り消す">' + VX + '</button><div class="vw"></div><span class="vt">0:00</span><button type="button" class="vok" aria-label="文字にする">' + VOK + '</button>';
-      var w = box.querySelector('.vw'); for (var i = 0; i < 36; i++) { var bi = document.createElement('i'); w.appendChild(bi); v.bars.push(bi); }
       box.querySelector('.vx').addEventListener('click', vrCancel);
       box.querySelector('.vok').addEventListener('click', vrStop);
       v.box = box; cfg.at.parentNode.insertBefore(box, cfg.at); cfg.hide.forEach(function (el) { el.style.display = 'none'; });
-      // 声の大きさ：波を動かす・無音かどうかを見る
-      try { v.ac = new (window.AudioContext || window.webkitAudioContext)(); if (v.ac.state === 'suspended') v.ac.resume(); v.an = v.ac.createAnalyser(); v.an.fftSize = 1024; v.ac.createMediaStreamSource(st).connect(v.an); } catch (e) { v.an = null; }
-      var buf = v.an ? new Float32Array(v.an.fftSize) : null, last = 0;
+      // 声の大きさで波を動かす
+      var last = 0;
       (function tick(now) {
         if (v.an && now - last > 70) {
-          last = now; v.an.getFloatTimeDomainData(buf);
-          var sum = 0, pk = 0; for (var j = 0; j < buf.length; j++) { var x = buf[j]; sum += x * x; if (x < 0) x = -x; if (x > pk) pk = x; }
+          last = now; v.an.getFloatTimeDomainData(v.buf);
+          var sum = 0, pk = 0; for (var j = 0; j < v.buf.length; j++) { var x = v.buf[j]; sum += x * x; if (x < 0) x = -x; if (x > pk) pk = x; }
           if (pk > v.peak) v.peak = pk;
-          var lv = Math.min(1, Math.sqrt(sum / buf.length) * 7);
+          var lv = Math.min(1, Math.sqrt(sum / v.buf.length) * 7);
           for (var k = 0; k < v.bars.length - 1; k++) v.bars[k].style.height = v.bars[k + 1].style.height;
           v.bars[v.bars.length - 1].style.height = Math.round(3 + lv * 25) + 'px';
         }
         v.raf = requestAnimationFrame(tick);
       })(0);
-      rec.ondataavailable = function (e) { if (e.data && e.data.size) v.ch.push(e.data); };
-      rec.onstop = function () {
-        vrEnd(v);
-        if (v.drop) { vrDone(v); return; }
-        if (!v.ch.length || Date.now() - v.t0 < 500 || (v.an && v.peak < 0.03)) { vrMsg(v, '声が聞こえませんでした。もう一度どうぞ。'); return; }
-        box.innerHTML = '<span class="vwait">文字にしています…</span>';
-        var blob = new Blob(v.ch, { type: rec.mimeType || mt || 'audio/mp4' }), fr = new FileReader();
-        fr.onload = function () {
-          post({ token: token, api: 'apiStt', audio: String(fr.result || '').replace(/^data:[^,]*,/, ''), mime: blob.type, ctx: cfg.ctx }, 40000).then(function (res) {
-            var t = res && res.ok ? String(res.text || '').trim() : '';
-            if (t) { vrDone(v); cfg.put(t); } else vrMsg(v, res && !res.ok ? (res.message || '文字にできませんでした。') : '聞き取れませんでした。もう一度どうぞ。');
-          }).catch(function () { vrMsg(v, '文字にできませんでした（時間切れか電波）。'); });
-        };
-        fr.onerror = function () { vrMsg(v, '録音を読めませんでした。'); };
-        fr.readAsDataURL(blob);
-      };
-      rec.start();
-      v.tm = setInterval(function () { var sec = Math.floor((Date.now() - v.t0) / 1000); box.querySelector('.vt') && (box.querySelector('.vt').textContent = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2)); if (sec >= 60) vrStop(); }, 250);
+      v.tm = setInterval(function () {
+        if (v.re) { v.t0 = Date.now(); return; }
+        var sec = Math.floor((Date.now() - v.t0) / 1000), vt = box.querySelector('.vt'); if (vt) vt.textContent = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2);
+        if (sec >= 60) vrStop(); else vrCheck(v);
+      }, 250);
+      vrOpen(v, st);
     }).catch(function (e) {
       micAt = 0; var n = (e && e.name) || '';
       if (!cfg.at.getClientRects().length) return;
       vrNote(n === 'NotAllowedError' ? 'マイクが許可されていません。🎤 を押して「許可」を選んでください。' : 'マイクがうまく動きませんでした。🎤 をもう一度押してください。続く時は、アプリを閉じて開き直してください。', cfg, n);
     });
   }
-  function vrStop() { if (!vr) return; var v = vr; vr = null; try { v.rec.stop(); } catch (e) { vrEnd(v); vrDone(v); } }
+  function vrOpen(v, st) { // マイクを受け取って録音を始める（つなぎ直した時も、ここから）
+    var mt = vrMime(), rec, cfg = v.cfg, box = v.box, ch = [];
+    v.st = st; v.t0 = v.t1 = Date.now(); v.peak = 0; v.blind = v.remade = false;
+    try { rec = mt ? new MediaRecorder(st, { mimeType: mt }) : new MediaRecorder(st); } catch (e) { vr = null; vrEnd(v); vrDone(v); vrNote('録音を始められませんでした。🎤 をもう一度押してください。', cfg); return; }
+    v.rec = rec;
+    var w = box.querySelector('.vw'); w.innerHTML = ''; v.bars = []; for (var i = 0; i < 36; i++) { var bi = document.createElement('i'); w.appendChild(bi); v.bars.push(bi); }
+    vrMeter(v);
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) ch.push(e.data); };
+    rec.onstop = function () {
+      if (v.rec !== rec) return; // つなぎ直す前の録音
+      vrEnd(v);
+      if (v.drop) { vrDone(v); return; }
+      var no = function () { vrMsg(v, '声が聞こえませんでした。もう一度どうぞ。'); };
+      if (!ch.length || Date.now() - v.t0 < 500) { no(); return; }
+      box.innerHTML = '<span class="vwait">文字にしています…</span>';
+      var blob = new Blob(ch, { type: rec.mimeType || mt || 'audio/mp4' });
+      if (v.peak >= 0.03) { vrSend(v, blob); return; }
+      vrLoud(blob).then(function (m) { if (m >= 0.03 || (m < 0 && !v.live)) vrSend(v, blob); else no(); }); // 波が動いていなくても、録音に声があれば送る
+    };
+    rec.start();
+  }
+  function vrSend(v, blob) {
+    var cfg = v.cfg, fr = new FileReader();
+    fr.onload = function () {
+      post({ token: token, api: 'apiStt', audio: String(fr.result || '').replace(/^data:[^,]*,/, ''), mime: blob.type, ctx: cfg.ctx }, 40000).then(function (res) {
+        var t = res && res.ok ? String(res.text || '').trim() : '';
+        if (t) { vrDone(v); cfg.put(t); } else vrMsg(v, res && !res.ok ? (res.message || '文字にできませんでした。') : '聞き取れませんでした。もう一度どうぞ。');
+      }).catch(function () { vrMsg(v, '文字にできませんでした（時間切れか電波）。'); });
+    };
+    fr.onerror = function () { vrMsg(v, '録音を読めませんでした。'); };
+    fr.readAsDataURL(blob);
+  }
+  function vrStop() { if (!vr) return; if (vr.re) { vrCancel(); return; } var v = vr; vr = null; try { v.rec.stop(); } catch (e) { vrEnd(v); vrDone(v); } }
   function vrCancel() { if (!vr) return; var v = vr; vr = null; v.drop = true; try { v.rec.stop(); } catch (e) { vrEnd(v); vrDone(v); } }
   // 録音の途中でアプリが裏に回ったら、録音をやめてマイクを放す（iPhone のホーム画面アプリでマイクが使えなくなるのを減らす。12-24a）
   document.addEventListener('visibilitychange', function () { if (document.hidden) vrCancel(); });
